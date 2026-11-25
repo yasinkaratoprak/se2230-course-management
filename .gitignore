@@ -1,0 +1,20 @@
+# Environment / secrets
+.env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE folders
+.vscode/
+.idea/
+
+# Python artifacts
+__pycache__/
+venv/
+
+# Node artifacts
+node_modules/
+
+# MySQL Workbench temporary backups
+*.bak
