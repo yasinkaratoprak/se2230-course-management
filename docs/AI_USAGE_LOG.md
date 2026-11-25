@@ -5,4 +5,4 @@ Record every use of an AI tool during the project. Each entry must be checked by
 | Phase | Tool Used | Purpose | Verified By |
 |-------|-----------|---------|-------------|
 | Setup | Claude Code | Generated the repository skeleton and starter documentation | |
-| Phase 1 | Claude Code + draw.io | Drew the ER diagram and the use-case diagram; drafted requirement statements and ER assumptions (`docs/phase1_er_notes.md`) | |
+| Phase 1 | Claude Code + draw.io | Drew the ER diagram and the use-case diagram | |
