@@ -27,7 +27,9 @@ Project topic **9.3**: a subset of a course-management system covering assignmen
 .
 ├── docs/                 # Project documents
 │   ├── proposal.pdf      # (planned) Project proposal
-│   ├── er_diagram.png    # (planned) ER diagram
+│   ├── er_diagram.png    # ER diagram (Chen notation); source: er_diagram.drawio
+│   ├── use_case_diagram.png  # UML use-case diagram; source: use_case_diagram.drawio
+│   ├── phase1_er_notes.md    # Requirements, relationships and ER assumptions
 │   ├── report.pdf        # (planned) Final report
 │   └── AI_USAGE_LOG.md   # Log of AI tool usage
 ├── sql/                  # Database scripts, run in numeric order
