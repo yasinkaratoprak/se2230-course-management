@@ -4,6 +4,40 @@
 
 Project topic **9.3**: a subset of a course-management system covering assignment submission, grading, discussion on a grade, and polls.
 
+The instructor has approved the project and the six core use cases below.
+
+## Getting Started After Cloning
+
+```bash
+git clone https://github.com/yasinkaratoprak/se2230-course-management.git
+cd se2230-course-management
+git status
+git branch -a
+```
+
+This is a private repository. Accept your GitHub collaborator invitation and authenticate with your own account before cloning. Configure Git with your own name and email before making contributions.
+
+Open the [ER diagram](docs/er_diagram.png) and the [use-case diagram](docs/use_case_diagram.png) directly from your clone. Both editable draw.io files are in the same directory.
+
+The proposal, requirements list and assumptions are pending. The SQL scripts, application and final report will be added in later phases. Check the current files and branch history as development progresses.
+
+## Working With AI Coding Agents
+
+Open the cloned repository folder in your tool and start by reading [AGENTS.md](AGENTS.md). It contains the shared project context, phase requirements, diagram decisions, verification guidance and team rules.
+
+| Tool | Project instruction entry point |
+|------|---------------------------------|
+| Codex | `AGENTS.md` |
+| Claude Code | `CLAUDE.md`, which imports `AGENTS.md` |
+| Antigravity | Repository-root `AGENTS.md` and `GEMINI.md` |
+| Other coding agents | Ask the agent to read `AGENTS.md` and `README.md` |
+
+You can start a session with this prompt, replacing the final sentence with your task.
+
+> Read AGENTS.md and README.md. Check the active branch and current files, then summarize the project state. My task is to [describe the requested work].
+
+The project context travels with the repository. Agent-specific global plugins and local conversations belong to each member's own setup. Tool behavior is described in the [Claude Code instructions documentation](https://code.claude.com/docs/en/memory) and [Antigravity rules documentation](https://antigravity.google/docs/rules/).
+
 ## Group Members
 
 | Name | Student ID |
@@ -25,6 +59,9 @@ Project topic **9.3**: a subset of a course-management system covering assignmen
 
 ```
 .
+├── AGENTS.md             # Shared project context and coding-agent instructions
+├── CLAUDE.md             # Claude Code entry point
+├── GEMINI.md             # Gemini / Antigravity entry point
 ├── docs/                 # Project documents
 │   ├── proposal.pdf      # (planned) Project proposal
 │   ├── er_diagram.png    # ER diagram (Chen notation); source: er_diagram.drawio
@@ -51,6 +88,8 @@ Project topic **9.3**: a subset of a course-management system covering assignmen
 
 - MySQL 8 (8.0.16 or newer, needed for enforced `CHECK` constraints)
 - MySQL Workbench
+
+The backend framework and application dependencies will be documented when implementation begins. The commands below describe the planned setup sequence.
 
 **Steps (planned)**
 
