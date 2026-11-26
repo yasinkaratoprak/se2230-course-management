@@ -99,7 +99,7 @@ Every user is exactly one of the two (disjoint, total specialization).
 
 ## Assumptions
 
-The ER assumptions on `phase1-diagrams` (`docs/assumptions.md`) already cover course-level permissions for publishing and grading, one submission per student per assignment, the submission window, the grade score range, who may open, reply to and close a discussion, and one vote per student per poll. The rules below complement them. Merge both lists into one section when the branches are combined.
+The [ER assumptions](assumptions.md) already cover course-level permissions for publishing and grading, one submission per student per assignment, the submission window, the grade score range, who may open, reply to and close a discussion, and one vote per student per poll. The rules below complement them. Combine both lists into one assumptions section in the proposal.
 
 1. Email addresses and student numbers are unique. Only a password hash is stored.
 2. A student can be enrolled in the same course only once.
