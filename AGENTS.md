@@ -14,9 +14,8 @@ The team members and student IDs are listed in `README.md`. Each member commits 
 
 Snapshot taken on 26 November 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
 
-- `main` contains the project skeleton and onboarding documentation.
-- `phase1-diagrams` contains the ER and use-case diagrams, both editable `.drawio` files and PNG exports. The latest ER update at this snapshot is commit `b30488d`.
-- Phase 1 documentation still needs the proposal, 8–12 English requirement statements and an assumptions list. The diagram branch still needs integration through the team's PR workflow.
+- `main` contains the project skeleton, onboarding documentation, and editable ER and use-case diagrams with their PNG exports in `docs/`.
+- Phase 1 documentation still needs the proposal, 8–12 English requirement statements and an assumptions list.
 - `sql/` and `app/` currently contain only `.gitkeep`. The SQL scripts, application and final report are pending.
 - The backend language and framework have yet to be selected by the team. Update setup instructions when that choice is implemented.
 
@@ -25,9 +24,9 @@ Snapshot taken on 26 November 2026. Check the current branch, files and remote h
 | Path | Purpose |
 |------|---------|
 | `README.md` | Team, six use cases, onboarding, setup and Git workflow |
-| `docs/er_diagram.drawio` | Editable ER diagram, currently on `phase1-diagrams` |
-| `docs/er_diagram.png` | ER diagram export for submission, currently on `phase1-diagrams` |
-| `docs/use_case_diagram.drawio` and `.png` | Supporting use-case diagram for implementation, currently on `phase1-diagrams` |
+| `docs/er_diagram.drawio` | Editable ER diagram |
+| `docs/er_diagram.png` | ER diagram export for submission |
+| `docs/use_case_diagram.drawio` and `.png` | Supporting use-case diagram for implementation |
 | `docs/AI_USAGE_LOG.md` | AI assistance and human verification record |
 | `sql/01_schema.sql` | Planned schema and constraints |
 | `sql/02_data.sql` | Planned sample data |
