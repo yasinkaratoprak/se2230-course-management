@@ -19,7 +19,7 @@ This is a private repository. Accept your GitHub collaborator invitation and aut
 
 Open the [ER diagram](docs/er_diagram.png) and the [use-case diagram](docs/use_case_diagram.png) directly from your clone. Both editable draw.io files are in the same directory.
 
-The proposal, requirements list and assumptions are pending. The SQL scripts, application and final report will be added in later phases. Check the current files and branch history as development progresses.
+The [ER assumptions](docs/assumptions.md) document the rules that supplement the diagram. The proposal and requirements list are pending. The SQL scripts, application and final report will be added in later phases. Check the current files and branch history as development progresses.
 
 ## Working With AI Coding Agents
 
@@ -66,6 +66,7 @@ The project context travels with the repository. Agent-specific global plugins a
 │   ├── proposal.pdf      # (planned) Project proposal
 │   ├── er_diagram.png    # ER diagram (Chen notation); source: er_diagram.drawio
 │   ├── use_case_diagram.png  # UML use-case diagram; source: use_case_diagram.drawio
+│   ├── assumptions.md    # Phase 1 ER assumptions and business rules
 │   ├── report.pdf        # (planned) Final report
 │   └── AI_USAGE_LOG.md   # Log of AI tool usage
 ├── sql/                  # Database scripts, run in numeric order
