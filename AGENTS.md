@@ -15,7 +15,7 @@ The team members and student IDs are listed in `README.md`. Each member commits 
 Snapshot taken on 26 November 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
 
 - `main` contains the project skeleton, onboarding documentation, and editable ER and use-case diagrams with their PNG exports in `docs/`.
-- Phase 1 documentation still needs the proposal, 8–12 English requirement statements and an assumptions list.
+- Phase 1 documentation includes the ER assumptions in `docs/assumptions.md`. The proposal and 8–12 English requirement statements remain pending.
 - `sql/` and `app/` currently contain only `.gitkeep`. The SQL scripts, application and final report are pending.
 - The backend language and framework have yet to be selected by the team. Update setup instructions when that choice is implemented.
 
@@ -26,6 +26,7 @@ Snapshot taken on 26 November 2026. Check the current branch, files and remote h
 | `README.md` | Team, six use cases, onboarding, setup and Git workflow |
 | `docs/er_diagram.drawio` | Editable ER diagram |
 | `docs/er_diagram.png` | ER diagram export for submission |
+| `docs/assumptions.md` | Business rules for assignments, grading, discussions and polls |
 | `docs/use_case_diagram.drawio` and `.png` | Supporting use-case diagram for implementation |
 | `docs/AI_USAGE_LOG.md` | AI assistance and human verification record |
 | `sql/01_schema.sql` | Planned schema and constraints |
@@ -49,6 +50,7 @@ The following requirements summarize the team's course announcement. Use the ins
 - The existing diagram contains 11 entity sets including the two subtypes, three weak entity sets and three M:N relationships. USER specializes into STUDENT and TEACHER with total, disjoint specialization.
 - SUBMISSION is identified within ASSIGNMENT by `submission_no`. MESSAGE is identified within DISCUSSION_THREAD by `message_no`. POLL_OPTION is identified within POLL by `option_no`.
 - RECEIVES is 1:1 with optional participation for SUBMISSION and total participation for GRADE. A submission has zero or one grade, and every grade belongs to exactly one submission.
+- PUBLISHES is 1:N from TEACHER to ASSIGNMENT. Every assignment has one publisher, and a teacher may publish many assignments. The publisher must teach the course the assignment belongs to.
 - VOTES has an explicit constraint note allowing at most one selected option per student per poll. Preserve that rule when mapping the relationship into SQL.
 - The use-case diagram is supporting material the team wants to retain for coding. The announcement specifically requires the ER diagram.
 
