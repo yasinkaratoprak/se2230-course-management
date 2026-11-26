@@ -6,3 +6,4 @@ Record every use of an AI tool during the project. Each entry must be checked by
 |-------|-----------|---------|-------------|
 | Setup | Claude Code | Generated the repository skeleton and starter documentation | |
 | Phase 1 | Claude Code + draw.io | Drew the ER diagram and the use-case diagram | |
+| Phase 1 | Codex + draw.io | Added the one-vote-per-student-per-poll constraint and clarified existing grade participation in the ER diagram | |
