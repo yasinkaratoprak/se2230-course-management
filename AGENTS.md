@@ -12,12 +12,12 @@ The team members and student IDs are listed in `README.md`. Each member commits 
 
 ## Current state
 
-Snapshot taken on 26 November 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
+Snapshot taken on 2 December 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
 
-- `main` contains the project skeleton, onboarding documentation, and editable ER and use-case diagrams with their PNG exports in `docs/`.
-- Phase 1 documentation includes the ER assumptions in `docs/assumptions.md`. The proposal and 8–12 English requirement statements remain pending.
-- `sql/` and `app/` currently contain only `.gitkeep`. The SQL scripts, application and final report are pending.
-- The backend language and framework have yet to be selected by the team. Update setup instructions when that choice is implemented.
+- Phase 1 is on `main`: ER and use-case diagrams, `docs/assumptions.md` and `docs/proposal.pdf`. The detailed use cases and requirement statements (`docs/requirements.md`) are in PR #6, which is still open.
+- Phase 2 is split among the members: schema (`sql/01_schema.sql`, `docs/relational_schema.md`) by Yasin, sample data (`sql/02_data.sql`) by Yavuzalp, and the normalization case study (`sql/06_normalization_case_study.sql`, `docs/normalization.md`) by Nisan. Each part comes in on its own feature branch and PR.
+- The schema creates the database `se2230_course_management`. Table and column names in later scripts must match `docs/relational_schema.md`.
+- `app/` contains only `.gitkeep`. The backend language and framework have yet to be selected by the team. Update setup instructions when that choice is implemented.
 
 ## Repository map
 
@@ -27,13 +27,18 @@ Snapshot taken on 26 November 2026. Check the current branch, files and remote h
 | `docs/er_diagram.drawio` | Editable ER diagram |
 | `docs/er_diagram.png` | ER diagram export for submission |
 | `docs/assumptions.md` | Business rules for assignments, grading, discussions and polls |
+| `docs/proposal.pdf` | Phase 1 project proposal |
+| `docs/relational_schema.md` | ER-to-table mapping, CHECK list, rules needing triggers, BCNF assessment |
+| `docs/relational_schema.drawio` and `.png` | Relational schema diagram |
+| `docs/normalization.md` | Planned normalization case study write-up |
 | `docs/use_case_diagram.drawio` and `.png` | Supporting use-case diagram for implementation |
 | `docs/AI_USAGE_LOG.md` | AI assistance and human verification record |
-| `sql/01_schema.sql` | Planned schema and constraints |
+| `sql/01_schema.sql` | Database, tables and constraints |
 | `sql/02_data.sql` | Planned sample data |
 | `sql/03_queries.sql` | Planned numbered queries |
 | `sql/04_objects.sql` | Planned views, procedure, function and triggers |
 | `sql/05_roles.sql` | Planned users, roles and grants |
+| `sql/06_normalization_case_study.sql` | Planned normalization case study in its own database |
 | `app/` | Planned application source |
 | `.env.example` | Example database connection settings |
 | `docs/report.pdf` | Planned final report |
@@ -61,6 +66,7 @@ The following requirements summarize the team's course announcement. Use the ins
 - Populate decomposed tables with `INSERT ... SELECT DISTINCT` and join them back to compare with the flat table.
 - Assess BCNF for every final table and explain any exception in writing.
 - Supply at least 20 rows in each main table and at least 200 rows in one table.
+- Schema decisions: `app_user` holds the `user_type` discriminator, and the subtype tables reference (user_id, user_type), so a user cannot be both a student and a teacher. `vote` has the primary key (student_id, poll_id) and the foreign key (poll_id, option_no) → poll_option, which enforce the ER voting note. Assignments and polls reference `teaches`, so only a teacher of the course can publish or create them. `docs/relational_schema.md` lists the rules (R1–R11) that need Phase 3 triggers or application logic.
 
 ### Phase 3, due 12 December 2026
 
@@ -101,7 +107,7 @@ The announcement also lists an overall deadline of 20 December and gives two dif
 - Capture rules that need additional enforcement, including one vote per poll, in the assumptions and eventual database/application logic. The diagram's note is a specification for that enforcement.
 - Keep deadlines and the submission editing rule from the approved use cases when implementing. Clarify unresolved business rules with the team when a task depends on them.
 - Choose constraints, triggers and transaction boundaries according to the approved rules and course requirements.
-- Run relevant checks for the requested change and report the actual results. With the current skeleton, there is no application build or SQL execution suite to run.
+- Run relevant checks for the requested change and report the actual results. There is no application build or automated SQL test suite yet. Check SQL changes by running the scripts in order on a clean MySQL 8.0.16+ server.
 - When SQL is implemented, verify ordered execution on a clean MySQL 8 instance, sample-data counts, role privileges and application transaction outcomes. When application code is implemented, document its actual dependencies and start command in `README.md`.
 
 ## Handoff

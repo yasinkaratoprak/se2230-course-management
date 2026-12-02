@@ -19,7 +19,7 @@ This is a private repository. Accept your GitHub collaborator invitation and aut
 
 Open the [ER diagram](docs/er_diagram.png) and the [use-case diagram](docs/use_case_diagram.png) directly from your clone. Both editable draw.io files are in the same directory.
 
-The [ER assumptions](docs/assumptions.md) document the rules that supplement the diagram. The proposal and requirements list are pending. The SQL scripts, application and final report will be added in later phases. Check the current files and branch history as development progresses.
+The [ER assumptions](docs/assumptions.md) document the rules that supplement the diagram, and the [Phase 1 proposal](docs/proposal.pdf) is in `docs/`. The Phase 2 [relational schema](docs/relational_schema.md) explains how the ER diagram maps to `sql/01_schema.sql`, with a [schema diagram](docs/relational_schema.png). The remaining SQL scripts, application and final report will be added in later phases. Check the current files and branch history as development progresses.
 
 ## Working With AI Coding Agents
 
@@ -63,18 +63,22 @@ The project context travels with the repository. Agent-specific global plugins a
 ├── CLAUDE.md             # Claude Code entry point
 ├── GEMINI.md             # Gemini / Antigravity entry point
 ├── docs/                 # Project documents
-│   ├── proposal.pdf      # (planned) Project proposal
+│   ├── proposal.pdf      # Phase 1 project proposal
 │   ├── er_diagram.png    # ER diagram (Chen notation); source: er_diagram.drawio
 │   ├── use_case_diagram.png  # UML use-case diagram; source: use_case_diagram.drawio
 │   ├── assumptions.md    # Phase 1 ER assumptions and business rules
+│   ├── relational_schema.md   # Phase 2 ER-to-table mapping, unenforced rules, BCNF assessment
+│   ├── relational_schema.png  # Relational schema diagram; source: relational_schema.drawio
+│   ├── normalization.md  # (planned) Phase 2 normalization case study
 │   ├── report.pdf        # (planned) Final report
 │   └── AI_USAGE_LOG.md   # Log of AI tool usage
 ├── sql/                  # Database scripts, run in numeric order
-│   ├── 01_schema.sql     # (planned) Tables and constraints
+│   ├── 01_schema.sql     # Database, tables and constraints
 │   ├── 02_data.sql       # (planned) Sample data
 │   ├── 03_queries.sql    # (planned) Use-case queries
 │   ├── 04_objects.sql    # (planned) Views, procedures, triggers
-│   └── 05_roles.sql      # (planned) Users, roles, privileges
+│   ├── 05_roles.sql      # (planned) Users, roles, privileges
+│   └── 06_normalization_case_study.sql  # (planned) Flat table and BCNF decomposition, separate database
 ├── app/                  # (planned) Web application source code
 ├── .env.example          # Template for database connection settings
 ├── .gitignore
@@ -90,14 +94,28 @@ The project context travels with the repository. Agent-specific global plugins a
 - MySQL 8 (8.0.16 or newer, needed for enforced `CHECK` constraints)
 - MySQL Workbench
 
-The backend framework and application dependencies will be documented when implementation begins. The commands below describe the planned setup sequence.
+The backend framework and application dependencies will be documented when implementation begins. Scripts marked as planned in the repository structure are added in later phases.
 
-**Steps (planned)**
+**Database**
 
-1. Clone the repository.
-2. Run the scripts in `sql/` in numeric order (`01_` → `05_`) in MySQL Workbench.
-3. Copy `.env.example` to `.env` and fill in the credentials of the limited database user created by `05_roles.sql`.
-4. Start the web application in `app/` (instructions to be added).
+`sql/01_schema.sql` drops and recreates the database `se2230_course_management` (utf8mb4), so it always starts from a clean state. Run the scripts in numeric order with a MySQL account that can create databases.
+
+From a terminal:
+
+```bash
+mysql -u root -p < sql/01_schema.sql
+mysql -u root -p < sql/02_data.sql
+# ... continue in numeric order
+```
+
+In MySQL Workbench, open each file with *File → Open SQL Script* and run it with the lightning-bolt button, in the same order.
+
+`06_normalization_case_study.sql` creates its own database for the normalization case study, so its deliberately unnormalized table is not part of the project schema.
+
+**Application (planned)**
+
+1. Copy `.env.example` to `.env` and fill in the credentials of the limited database user created by `05_roles.sql`.
+2. Start the web application in `app/` (instructions to be added).
 
 `.env` is listed in `.gitignore`, so never commit real credentials.
 
