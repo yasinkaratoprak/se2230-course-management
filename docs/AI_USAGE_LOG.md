@@ -8,5 +8,6 @@ Record every use of an AI tool during the project. Each entry must be checked by
 | Phase 1 | Claude Code + draw.io | Drew the ER diagram and the use-case diagram | yasinkaratoprak |
 | Phase 1 | Codex + draw.io | Added the one-vote-per-student-per-poll constraint and clarified existing grade participation in the ER diagram | yasinkaratoprak |
 | Phase 1 | Codex + draw.io | Added the assignment publisher to the ER diagram and documented submission, grading, discussion and voting rules | yasinkaratoprak |
+| Phase 1 | Claude Code | Drafted the detailed use cases, requirement statements and complementary assumptions in `docs/requirements.md`, and ran the Git branch operations | yavuzalpyavan |
 | Phase 1 | Antigravity | Compiled the 2-page Phase 1 project proposal in `docs/proposal.pdf` from repository diagrams, assumptions, and requirements | nisancoskunn |
 | Phase 2 | Claude Code + draw.io | Mapped the ER diagram to `sql/01_schema.sql`, wrote `docs/relational_schema.md` (mapping decisions, rules needing triggers, BCNF assessment), generated the relational schema diagram, tested the constraints on a clean MySQL 8.0 server, updated README and AGENTS, and resolved the AI log merge conflict in PR #6 | |
