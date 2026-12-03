@@ -27,14 +27,14 @@ Because the table is already atomic in every cell and has primary key `(student_
 
 ## 2. Functional Dependencies
 
-From the approved business rules and [`docs/relational_schema.md`](relational_schema.md), the minimal cover $F$ of non-trivial functional dependencies on $R$ is:
+From the approved business rules and [`docs/relational_schema.md`](relational_schema.md), a canonical cover $F$ of the non-trivial functional dependencies on $R$ (no extraneous attributes, no redundant dependencies, each left side appears once) is:
 
 - **FD1:** $\text{student\_no} \rightarrow \text{first\_name},\ \text{last\_name},\ \text{enrollment\_year}$  
   `student_no` is unique (`uq_student_no`), so it determines the student's name and enrollment year.
 - **FD2:** $(\text{course\_code},\ \text{semester}) \rightarrow \text{course\_name}$  
   Per [`docs/relational_schema.md`](relational_schema.md) Section 5.2, a course row represents one semester offering (`uq_course_offering`) and a course's name may change across semesters (demonstrated in `06_normalization_case_study.sql` by `SE 4401`, which has different titles in `2025-2026 Spring` and `2026-2027 Fall`). Therefore, `course_code -> course_name` does **not** hold; `(course_code, semester)` is the determinant.
 - **FD3:** $(\text{course\_code},\ \text{semester},\ \text{title}) \rightarrow \text{max\_points}$  
-  Within a course offering, `title` is unique (`uq_assignment_title`), so `(course_code, semester, title)` identifies the assignment and determines `max_points`.
+  Within a course offering, `title` is unique (`uq_assignment_title`), so `(course_code, semester, title)` identifies the assignment and determines `max_points`. `title` alone is not enough: the sample data uses `Term Project` in both `SE 2224` (150 points) and `SE 4401` (100 points) in `2026-2027 Fall`, so `title -> max_points` and `title -> course_code` do **not** hold.
 - **FD4:** $(\text{student\_no},\ \text{course\_code},\ \text{semester},\ \text{title}) \rightarrow \text{score}$  
   Each student has at most one submission per assignment (`uq_submission_student`) and at most one current grade per submission (`uq_grade_submission`), so the student and assignment together determine `score`.
 
@@ -61,6 +61,7 @@ Since $L^+ = R$ and every attribute in $L$ is strictly required (removing any at
 Closures of the other FD left-hand sides confirm they are not superkeys:
 - $\{\text{student\_no}\}^+ = \{\text{student\_no},\ \text{first\_name},\ \text{last\_name},\ \text{enrollment\_year}\} \neq R$
 - $\{\text{course\_code},\ \text{semester}\}^+ = \{\text{course\_code},\ \text{semester},\ \text{course\_name}\} \neq R$
+- $\{\text{title}\}^+ = \{\text{title}\} \neq R$ (no FD has `title` alone on its left side)
 - $\{\text{course\_code},\ \text{semester},\ \text{title}\}^+ = \{\text{course\_code},\ \text{semester},\ \text{course\_name},\ \text{title},\ \text{max\_points}\} \neq R$
 
 ## 4. BCNF Violations
