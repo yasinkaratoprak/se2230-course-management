@@ -54,6 +54,9 @@ CREATE TABLE grade_report_flat (
 -- Notice SE 4401 appears in two semesters with different course_name
 -- values, demonstrating why course_code -> course_name does NOT hold
 -- and why (course_code, semester) -> course_name is used instead.
+-- Likewise, 'Term Project' is an assignment of both SE 2224 (150 points)
+-- and SE 4401 (100 points) in 2026-2027 Fall, so title alone does not
+-- identify an assignment; (course_code, semester, title) does.
 
 INSERT INTO grade_report_flat (
     student_no, first_name, last_name, enrollment_year,
@@ -76,9 +79,9 @@ INSERT INTO grade_report_flat (
     ('23070001045', 'Nisan',   'Coskun',     2023, 'SE 2224', '2026-2027 Fall',   'Software Design and Architecture',     'UML Sequence Homework',       100.00, 89.00),
     ('23070001083', 'Yasin',   'Karatoprak', 2023, 'SE 2224', '2026-2027 Fall',   'Software Design and Architecture',     'UML Sequence Homework',       100.00, 92.00),
     ('25070001018', 'Selin',   'Demir',      2025, 'SE 2224', '2026-2027 Fall',   'Software Design and Architecture',     'UML Sequence Homework',       100.00, 85.00),
-    ('23070001045', 'Nisan',   'Coskun',     2023, 'SE 2224', '2026-2027 Fall',   'Software Design and Architecture',     'Design Patterns Project',     150.00, 141.00),
-    ('23070001083', 'Yasin',   'Karatoprak', 2023, 'SE 2224', '2026-2027 Fall',   'Software Design and Architecture',     'Design Patterns Project',     150.00, 144.00),
-    ('25070001018', 'Selin',   'Demir',      2025, 'SE 2224', '2026-2027 Fall',   'Software Design and Architecture',     'Design Patterns Project',     150.00, 128.50),
+    ('23070001045', 'Nisan',   'Coskun',     2023, 'SE 2224', '2026-2027 Fall',   'Software Design and Architecture',     'Term Project',                150.00, 141.00),
+    ('23070001083', 'Yasin',   'Karatoprak', 2023, 'SE 2224', '2026-2027 Fall',   'Software Design and Architecture',     'Term Project',                150.00, 144.00),
+    ('25070001018', 'Selin',   'Demir',      2025, 'SE 2224', '2026-2027 Fall',   'Software Design and Architecture',     'Term Project',                150.00, 128.50),
 
     -- SE 4401 · 2025-2026 Spring (same code, Cloud Systems topic = 4 rows)
     ('23070001045', 'Nisan',   'Coskun',     2023, 'SE 4401', '2025-2026 Spring', 'Special Topics: Cloud Systems',        'Container Orchestration Lab', 100.00, 93.00),
@@ -87,10 +90,10 @@ INSERT INTO grade_report_flat (
     ('24070001009', 'Yavuzalp','Yavan',      2024, 'SE 4401', '2025-2026 Spring', 'Special Topics: Cloud Systems',        'Container Orchestration Lab', 100.00, 90.00),
 
     -- SE 4401 · 2026-2027 Fall (same code, Data Engineering topic = 4 rows)
-    ('23070001045', 'Nisan',   'Coskun',     2023, 'SE 4401', '2026-2027 Fall',   'Special Topics: Data Engineering',     'ETL Pipeline Assignment',     100.00, 97.00),
-    ('23070001083', 'Yasin',   'Karatoprak', 2023, 'SE 4401', '2026-2027 Fall',   'Special Topics: Data Engineering',     'ETL Pipeline Assignment',     100.00, 94.50),
-    ('24070001009', 'Yavuzalp','Yavan',      2024, 'SE 4401', '2026-2027 Fall',   'Special Topics: Data Engineering',     'ETL Pipeline Assignment',     100.00, 92.00),
-    ('25070001018', 'Selin',   'Demir',      2025, 'SE 4401', '2026-2027 Fall',   'Special Topics: Data Engineering',     'ETL Pipeline Assignment',     100.00, 87.50);
+    ('23070001045', 'Nisan',   'Coskun',     2023, 'SE 4401', '2026-2027 Fall',   'Special Topics: Data Engineering',     'Term Project',                100.00, 97.00),
+    ('23070001083', 'Yasin',   'Karatoprak', 2023, 'SE 4401', '2026-2027 Fall',   'Special Topics: Data Engineering',     'Term Project',                100.00, 94.50),
+    ('24070001009', 'Yavuzalp','Yavan',      2024, 'SE 4401', '2026-2027 Fall',   'Special Topics: Data Engineering',     'Term Project',                100.00, 92.00),
+    ('25070001018', 'Selin',   'Demir',      2025, 'SE 4401', '2026-2027 Fall',   'Special Topics: Data Engineering',     'Term Project',                100.00, 87.50);
 
 -- ---------------------------------------------------------------------
 -- 3. BCNF decomposed tables
