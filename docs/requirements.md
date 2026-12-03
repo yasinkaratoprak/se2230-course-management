@@ -107,7 +107,7 @@ The [ER assumptions](assumptions.md) already cover course-level permissions for 
 4. A submission contains text content, a file URL or both. It cannot be empty.
 5. `submission_no` is numbered from 1 within each assignment, `message_no` from 1 within each thread and `option_no` from 1 within each poll.
 6. A grade can be given at any time after the submission is made, including before the due date.
-7. `thread_type` takes the values `QUESTION` or `REGRADE_REQUEST`. `status` takes the values `OPEN` or `RESOLVED`. `resolved_at` is set only when the status is `RESOLVED`.
+7. `thread_type` takes the values `question` or `regrade_request`. `status` takes the values `open` or `resolved`. `resolved_at` is set only when the status is `resolved`.
 8. A grade can have several threads over time, but at most one of them can be open at a time. No new messages can be posted in a resolved thread.
 9. A poll has at least two options, and its closing time is later than its creation time.
 10. A vote cannot be changed or withdrawn after it is cast.
