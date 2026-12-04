@@ -112,4 +112,4 @@ The [ER assumptions](assumptions.md) already cover course-level permissions for 
 9. A poll has at least two options, and its closing time is later than its creation time.
 10. A vote cannot be changed or withdrawn after it is cast.
 11. `vote_count` is a derived attribute. It is computed from VOTES and not stored.
-12. Deleting a course, assignment, poll or thread deletes its dependent weak entities (submissions, options and messages). Users who have submissions, grades or messages are not deleted.
+12. Deleting a poll deletes its options and votes, deleting a thread deletes its messages, and deleting an assignment deletes its submissions while none of them is graded. A course that still has assignments or polls, an assignment with graded submissions and a user with submissions, grades or messages cannot be deleted.
