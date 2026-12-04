@@ -7,7 +7,7 @@
 -- holds SHA-256 values of placeholder strings, not real passwords.
 --
 -- The data follows the rules in docs/relational_schema.md section 4
--- (R2-R11) so that it stays valid when the Phase 3 triggers are added:
+-- (BR2-BR13) so that it stays valid when the Phase 3 triggers are added:
 --   * students submit and vote only in courses they are enrolled in
 --   * submissions fall between published_at and due_date
 --   * scores stay within max_points and are given by a teacher of the course
@@ -437,47 +437,47 @@ UNION ALL SELECT 'vote',              COUNT(*) FROM vote;
 
 -- 9b. Business rules from docs/relational_schema.md section 4.
 --     Every violation count must be 0.
-SELECT 'R1 user without exactly one subtype row' AS rule_checked, COUNT(*) AS violations
+SELECT 'BR1 user without exactly one subtype row' AS rule_checked, COUNT(*) AS violations
 FROM app_user u
 WHERE (SELECT COUNT(*) FROM student s WHERE s.user_id = u.user_id)
     + (SELECT COUNT(*) FROM teacher t WHERE t.user_id = u.user_id) <> 1
 UNION ALL
-SELECT 'R2 submission by a student not enrolled in the course', COUNT(*)
+SELECT 'BR2 submission by a student not enrolled in the course', COUNT(*)
 FROM submission s
 JOIN assignment a ON a.assignment_id = s.assignment_id
 WHERE NOT EXISTS (SELECT 1 FROM enrollment e
                   WHERE e.student_id = s.student_id AND e.course_id = a.course_id)
 UNION ALL
-SELECT 'R3 submission outside published_at .. due_date', COUNT(*)
+SELECT 'BR3 submission outside published_at .. due_date', COUNT(*)
 FROM submission s
 JOIN assignment a ON a.assignment_id = s.assignment_id
 WHERE s.submitted_at < a.published_at
    OR s.submitted_at > a.due_date
    OR s.updated_at  > a.due_date
 UNION ALL
-SELECT 'R4 submission changed after it was graded', COUNT(*)
+SELECT 'BR4 submission changed after it was graded', COUNT(*)
 FROM submission s
 JOIN grade g ON g.assignment_id = s.assignment_id AND g.submission_no = s.submission_no
 WHERE g.graded_at < COALESCE(s.updated_at, s.submitted_at)
 UNION ALL
-SELECT 'R5 score above max_points', COUNT(*)
+SELECT 'BR5 score above max_points', COUNT(*)
 FROM grade g
 JOIN assignment a ON a.assignment_id = g.assignment_id
 WHERE g.score > a.max_points
 UNION ALL
-SELECT 'R6 grade given by a teacher who does not teach the course', COUNT(*)
+SELECT 'BR6 grade given by a teacher who does not teach the course', COUNT(*)
 FROM grade g
 JOIN assignment a ON a.assignment_id = g.assignment_id
 WHERE NOT EXISTS (SELECT 1 FROM teaches t
                   WHERE t.teacher_id = g.teacher_id AND t.course_id = a.course_id)
 UNION ALL
-SELECT 'R7 thread opened by someone other than the submission owner', COUNT(*)
+SELECT 'BR7 thread opened by someone other than the submission owner', COUNT(*)
 FROM discussion_thread t
 JOIN grade g ON g.grade_id = t.grade_id
 JOIN submission s ON s.assignment_id = g.assignment_id AND s.submission_no = g.submission_no
 WHERE t.student_id <> s.student_id
 UNION ALL
-SELECT 'R8 message author is neither the thread student nor a course teacher', COUNT(*)
+SELECT 'BR8 message author is neither the thread student nor a course teacher', COUNT(*)
 FROM message m
 JOIN discussion_thread t ON t.thread_id = m.thread_id
 JOIN grade g ON g.grade_id = t.grade_id
@@ -486,7 +486,7 @@ WHERE m.author_id <> t.student_id
   AND NOT EXISTS (SELECT 1 FROM teaches tc
                   WHERE tc.teacher_id = m.author_id AND tc.course_id = a.course_id)
 UNION ALL
-SELECT 'R9 vote by a non-enrolled student or outside the poll period', COUNT(*)
+SELECT 'BR9 vote by a non-enrolled student or outside the poll period', COUNT(*)
 FROM vote v
 JOIN poll p ON p.poll_id = v.poll_id
 WHERE v.voted_at < p.created_at
@@ -494,24 +494,28 @@ WHERE v.voted_at < p.created_at
    OR NOT EXISTS (SELECT 1 FROM enrollment e
                   WHERE e.student_id = v.student_id AND e.course_id = p.course_id)
 UNION ALL
-SELECT 'R10 poll with fewer than two options', COUNT(*)
+SELECT 'BR10 poll with fewer than two options', COUNT(*)
 FROM poll p
 WHERE (SELECT COUNT(*) FROM poll_option o WHERE o.poll_id = p.poll_id) < 2
 UNION ALL
-SELECT 'R11 submission_no not numbered 1..n per assignment', COUNT(*)
+SELECT 'BR11 submission_no not numbered 1..n per assignment', COUNT(*)
 FROM (SELECT assignment_id FROM submission
       GROUP BY assignment_id HAVING MAX(submission_no) <> COUNT(*)) AS x
 UNION ALL
-SELECT 'R11 message_no not numbered 1..n per thread', COUNT(*)
+SELECT 'BR11 message_no not numbered 1..n per thread', COUNT(*)
 FROM (SELECT thread_id FROM message
       GROUP BY thread_id HAVING MAX(message_no) <> COUNT(*)) AS x
 UNION ALL
-SELECT 'Extra: message sent after its thread was resolved', COUNT(*)
+SELECT 'BR12 course without a teacher', COUNT(*)
+FROM course c
+WHERE NOT EXISTS (SELECT 1 FROM teaches t WHERE t.course_id = c.course_id)
+UNION ALL
+SELECT 'BR13 message sent after its thread was resolved', COUNT(*)
 FROM message m
 JOIN discussion_thread t ON t.thread_id = m.thread_id
 WHERE t.status = 'resolved' AND m.sent_at > t.resolved_at
 UNION ALL
-SELECT 'Extra: grade with more than one open thread', COUNT(*)
+SELECT 'BR13 grade with more than one open thread', COUNT(*)
 FROM (SELECT grade_id FROM discussion_thread
       WHERE status = 'open'
       GROUP BY grade_id HAVING COUNT(*) > 1) AS x;

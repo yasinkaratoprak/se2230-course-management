@@ -67,7 +67,7 @@ The following requirements summarize the team's course announcement. Use the ins
 - Populate decomposed tables with `INSERT ... SELECT DISTINCT` and join them back to compare with the flat table.
 - Assess BCNF for every final table and explain any exception in writing.
 - Supply at least 20 rows in each main table and at least 200 rows in one table.
-- Schema decisions: `app_user` holds the `user_type` discriminator, and the subtype tables reference (user_id, user_type), so a user cannot be both a student and a teacher. `vote` has the primary key (student_id, poll_id) and the foreign key (poll_id, option_no) → poll_option, which enforce the ER voting note. Assignments and polls reference `teaches`, so only a teacher of the course can publish or create them. `docs/relational_schema.md` lists the rules (R1–R11) that need Phase 3 triggers or application logic.
+- Schema decisions: `app_user` holds the `user_type` discriminator, and the subtype tables reference (user_id, user_type), so a user cannot be both a student and a teacher. `vote` has the primary key (student_id, poll_id) and the foreign key (poll_id, option_no) → poll_option, which enforce the ER voting note. Assignments and polls reference `teaches`, so only a teacher of the course can publish or create them. `docs/relational_schema.md` lists the business rules (BR1–BR14) that need Phase 3 triggers, privileges or application logic.
 
 ### Phase 3, due 12 December 2026
 

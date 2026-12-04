@@ -44,7 +44,7 @@ Notation: **bold** attributes form the primary key, *italic* attributes are fore
 | POLL_OPTION (weak, owner POLL) | Primary key (poll_id, option_no), owner FK with ON DELETE CASCADE. The derived attribute `vote_count` is not stored. It is computed from `vote` (Phase 3 view). |
 | VOTES (M:N between STUDENT and POLL_OPTION, attribute voted_at) | Table `vote`. The primary key is (student_id, poll_id), not (student_id, poll_id, option_no), so a student has at most one vote per poll, which is the rule in the ER note. The composite FK (poll_id, option_no) → poll_option guarantees that the chosen option belongs to that poll. |
 
-Foreign keys without an ON DELETE clause use the default RESTRICT behaviour. For example, a graded submission or a course that still has assignments cannot be deleted.
+Foreign keys without an ON DELETE clause use the default RESTRICT behaviour. For example, a graded submission or a course that still has assignments cannot be deleted. Deleting a poll removes its options and votes, deleting a thread removes its messages, and deleting an assignment removes its ungraded submissions. This matches assumption 12 in [requirements.md](requirements.md).
 
 ## 3. CHECK constraints
 
@@ -63,21 +63,24 @@ Foreign keys without an ON DELETE clause use the default RESTRICT behaviour. For
 
 ## 4. Rules the schema cannot enforce
 
-A CHECK constraint can only read the row being written, and MySQL does not support assertions or deferred constraints. The following rules need data from another table or another row. They will be enforced by triggers (Phase 3) or by application transactions (Phase 4).
+A CHECK constraint can only read the row being written, and MySQL does not support assertions or deferred constraints. The following business rules (BR) need data from another table, another row or the previous value of a row. They will be enforced by triggers or privileges (Phase 3) or by application transactions (Phase 4). The BR numbers are separate from the requirement statements R1–R12 in [requirements.md](requirements.md).
 
 | # | Rule | Why a constraint is not enough | Planned enforcement |
 |---|---|---|---|
-| R1 | Every user is a student or a teacher (total specialization) | Needs a row in another table for every `app_user` row | Application inserts `app_user` and the subtype row in one transaction |
-| R2 | Only a student enrolled in the assignment's course can submit | Needs `assignment.course_id` and `enrollment` | Trigger on `submission` |
-| R3 | A submission is created or updated only between `published_at` and `due_date` | Needs `assignment` dates | Trigger on `submission` |
-| R4 | A graded submission cannot be edited | Needs `grade` | Trigger on `submission` |
-| R5 | `score` ≤ `assignment.max_points` | Needs `assignment` | Trigger on `grade` |
-| R6 | The grading teacher teaches the course | Needs `assignment.course_id` and `teaches` | Trigger on `grade` |
-| R7 | Only the owner of the graded submission opens a thread about it | Needs `grade` → `submission.student_id` | Trigger on `discussion_thread` |
-| R8 | A message author is the thread's student or a teacher of the course | Needs several tables | Trigger on `message` |
-| R9 | Only an enrolled student votes, and only while the poll is open | Needs `enrollment` and `poll` dates | Trigger on `vote` |
-| R10 | A poll has at least two options | Counts rows in another table | Application transaction that creates the poll and its options |
-| R11 | `submission_no` and `message_no` are the next number for their owner | Depends on other rows of the same owner | Application or trigger computes `MAX(...) + 1` |
+| BR1 | Every user is a student or a teacher (total specialization) | Needs a row in another table for every `app_user` row | Application inserts `app_user` and the subtype row in one transaction |
+| BR2 | Only a student enrolled in the assignment's course can submit | Needs `assignment.course_id` and `enrollment` | Trigger on `submission` |
+| BR3 | A submission is created or updated only between `published_at` and `due_date` | Needs `assignment` dates | Trigger on `submission` |
+| BR4 | A graded submission cannot be edited | Needs `grade` | Trigger on `submission` |
+| BR5 | `score` ≤ `assignment.max_points` | Needs `assignment` | Trigger on `grade` |
+| BR6 | The grading teacher teaches the course | Needs `assignment.course_id` and `teaches` | Trigger on `grade` |
+| BR7 | Only the owner of the graded submission opens a thread about it | Needs `grade` → `submission.student_id` | Trigger on `discussion_thread` |
+| BR8 | A message author is the thread's student or a teacher of the course | Needs several tables | Trigger on `message` |
+| BR9 | Only an enrolled student votes, and only while the poll is open | Needs `enrollment` and `poll` dates | Trigger on `vote` |
+| BR10 | A poll has at least two options | Counts rows in another table | Application transaction that creates the poll and its options |
+| BR11 | `submission_no` and `message_no` are the next number for their owner | Depends on other rows of the same owner | Application or trigger computes `MAX(...) + 1` |
+| BR12 | Every course has at least one teacher (requirement R3) | Needs a row in `teaches` for every `course` row | Application inserts the course and the creator's `teaches` row in one transaction |
+| BR13 | A grade has at most one open thread at a time, and no message is added to a resolved thread (assumption 8) | Depends on other rows of `discussion_thread` and on the thread's status | Triggers on `discussion_thread` and `message` |
+| BR14 | A cast vote cannot be changed or withdrawn (assumption 10) | A CHECK cannot compare a row with its previous value | No UPDATE or DELETE privilege on `vote` for the student role, or a trigger that rejects them |
 
 ## 5. BCNF assessment
 
@@ -120,5 +123,5 @@ A `course` row is one offering, so `course_code` repeats across semesters. We as
 - Insert in foreign-key order: `app_user` → `student` / `teacher` → `course` → `teaches` / `enrollment` → `assignment` → `submission` → `grade` → `discussion_thread` → `message` → `poll` → `poll_option` → `vote`.
 - Insert `app_user` with the right `user_type` before the subtype row. The subtype tables fill `user_type` by default.
 - A teacher must have a `teaches` row for a course before publishing an assignment or creating a poll in it.
-- Data that respects R2–R9 now will keep working when the Phase 3 triggers are added. For example, submit before the due date, keep scores within `max_points`, and vote only in polls of enrolled courses.
+- Data that respects BR2–BR13 now will keep working when the Phase 3 triggers are added. For example, submit before the due date, keep scores within `max_points`, and vote only in polls of enrolled courses.
 - The normalization case study runs in its own database so that its deliberately unnormalized table is not part of this schema. Its column names should match the names above.
