@@ -55,6 +55,41 @@ The project context travels with the repository. Agent-specific global plugins a
 5. **Course Polls:** Teachers create multiple-choice polls for a course, students cast one vote per poll, and users view aggregated poll results.
 6. **Progress & Reporting:** Students view their own grades and upcoming deadlines, while teachers view class-wide submission statuses and grade averages.
 
+## Project Progress
+
+| Phase | Due | Status |
+|-------|-----|--------|
+| 1. Requirements and ER design | 28 November 2026 | Done |
+| 2. Relational schema and normalization | 5 December 2026 | Done |
+| 3. SQL layer | 12 December 2026 | Next |
+| 4. Application, report and demo | 19 December 2026 | Planned |
+
+### Phase 1: Requirements and ER design
+
+| Deliverable | File | Main contributor |
+|-------------|------|------------------|
+| Project proposal (2 pages) | [docs/proposal.pdf](docs/proposal.pdf) | Nisan Coşkun |
+| Detailed use cases, 12 requirement statements and 12 assumptions | [docs/requirements.md](docs/requirements.md) | Yavuzalp Yavan |
+| ER diagram in Chen notation | [docs/er_diagram.png](docs/er_diagram.png) | Üzeyir Yasin Karatoprak |
+| ER assumptions (business rules the diagram cannot show) | [docs/assumptions.md](docs/assumptions.md) | Üzeyir Yasin Karatoprak |
+| Use-case diagram | [docs/use_case_diagram.png](docs/use_case_diagram.png) | Üzeyir Yasin Karatoprak |
+
+The ER diagram has 11 entity sets including the two subtypes, three weak entity sets (SUBMISSION, MESSAGE, POLL_OPTION), three many-to-many relationships (ENROLLS, TEACHES, VOTES), a disjoint and total specialization of USER into STUDENT and TEACHER, relationship attributes (`enrolled_at`, `voted_at`), and cardinality and participation constraints on every relationship.
+
+### Phase 2: Relational schema and normalization
+
+| Deliverable | File | Main contributor |
+|-------------|------|------------------|
+| Relational schema: 14 tables with primary keys, foreign keys, NOT NULL, UNIQUE and CHECK constraints | [sql/01_schema.sql](sql/01_schema.sql) | Üzeyir Yasin Karatoprak |
+| ER-to-table mapping, business rules BR1–BR14 for Phase 3, BCNF assessment of every table | [docs/relational_schema.md](docs/relational_schema.md) | Üzeyir Yasin Karatoprak |
+| Relational schema diagram | [docs/relational_schema.png](docs/relational_schema.png) | Üzeyir Yasin Karatoprak |
+| Sample data: 20+ rows in every table, 288 submissions (240 from a recursive CTE), row-count and business-rule checks | [sql/02_data.sql](sql/02_data.sql) | Yavuzalp Yavan |
+| Normalization case study: 24-row flat table, functional dependencies, candidate key by attribute closure, BCNF decomposition, lossless-join proof, `INSERT ... SELECT DISTINCT` and join-back check | [sql/06_normalization_case_study.sql](sql/06_normalization_case_study.sql), [docs/normalization.md](docs/normalization.md) | Nisan Coşkun |
+
+Running `01_schema.sql` → `02_data.sql` → `06_normalization_case_study.sql` on a clean MySQL 8.0.46 server completes without errors, every business-rule check returns 0 violations, and the normalization join-back returns the same 24 rows as the flat table.
+
+AI assistance in both phases is recorded with its reviewer in [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
+
 ## Repository Structure
 
 ```
