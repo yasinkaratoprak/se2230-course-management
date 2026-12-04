@@ -67,18 +67,19 @@ The project context travels with the repository. Agent-specific global plugins a
 │   ├── er_diagram.png    # ER diagram (Chen notation); source: er_diagram.drawio
 │   ├── use_case_diagram.png  # UML use-case diagram; source: use_case_diagram.drawio
 │   ├── assumptions.md    # Phase 1 ER assumptions and business rules
+│   ├── requirements.md   # Phase 1 detailed use cases and requirement statements
 │   ├── relational_schema.md   # Phase 2 ER-to-table mapping, unenforced rules, BCNF assessment
 │   ├── relational_schema.png  # Relational schema diagram; source: relational_schema.drawio
-│   ├── normalization.md  # (planned) Phase 2 normalization case study
+│   ├── normalization.md  # Phase 2 normalization case study
 │   ├── report.pdf        # (planned) Final report
 │   └── AI_USAGE_LOG.md   # Log of AI tool usage
 ├── sql/                  # Database scripts, run in numeric order
 │   ├── 01_schema.sql     # Database, tables and constraints
-│   ├── 02_data.sql       # (planned) Sample data
+│   ├── 02_data.sql       # Sample data (20+ rows per table, 288 submissions)
 │   ├── 03_queries.sql    # (planned) Use-case queries
 │   ├── 04_objects.sql    # (planned) Views, procedures, triggers
 │   ├── 05_roles.sql      # (planned) Users, roles, privileges
-│   └── 06_normalization_case_study.sql  # (planned) Flat table and BCNF decomposition, separate database
+│   └── 06_normalization_case_study.sql  # Flat table and BCNF decomposition, separate database
 ├── app/                  # (planned) Web application source code
 ├── .env.example          # Template for database connection settings
 ├── .gitignore

@@ -12,10 +12,10 @@ The team members and student IDs are listed in `README.md`. Each member commits 
 
 ## Current state
 
-Snapshot taken on 2 December 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
+Snapshot taken on 4 December 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
 
-- Phase 1 is on `main`: ER and use-case diagrams, `docs/assumptions.md` and `docs/proposal.pdf`. The detailed use cases and requirement statements (`docs/requirements.md`) are in PR #6, which is still open.
-- Phase 2 is split among the members: schema (`sql/01_schema.sql`, `docs/relational_schema.md`) by Yasin, sample data (`sql/02_data.sql`) by Yavuzalp, and the normalization case study (`sql/06_normalization_case_study.sql`, `docs/normalization.md`) by Nisan. Each part comes in on its own feature branch and PR.
+- Phase 1 is on `main`: ER and use-case diagrams, `docs/assumptions.md`, `docs/requirements.md` and `docs/proposal.pdf`.
+- Phase 2 is split among the members: schema (`sql/01_schema.sql`, `docs/relational_schema.md`) by Yasin, sample data (`sql/02_data.sql`) by Yavuzalp, and the normalization case study (`sql/06_normalization_case_study.sql`, `docs/normalization.md`) by Nisan. All three parts are merged (PRs #8, #9 and #10), and `01` → `02` → `06` runs without errors on a clean MySQL 8.0 server. Phase 3 scripts (`03_queries.sql`, `04_objects.sql`, `05_roles.sql`) are next.
 - The schema creates the database `se2230_course_management`. Table and column names in later scripts must match `docs/relational_schema.md`.
 - `app/` contains only `.gitkeep`. The backend language and framework have yet to be selected by the team. Update setup instructions when that choice is implemented.
 
@@ -27,18 +27,19 @@ Snapshot taken on 2 December 2026. Check the current branch, files and remote hi
 | `docs/er_diagram.drawio` | Editable ER diagram |
 | `docs/er_diagram.png` | ER diagram export for submission |
 | `docs/assumptions.md` | Business rules for assignments, grading, discussions and polls |
+| `docs/requirements.md` | Detailed use cases and requirement statements |
 | `docs/proposal.pdf` | Phase 1 project proposal |
 | `docs/relational_schema.md` | ER-to-table mapping, CHECK list, rules needing triggers, BCNF assessment |
 | `docs/relational_schema.drawio` and `.png` | Relational schema diagram |
-| `docs/normalization.md` | Planned normalization case study write-up |
+| `docs/normalization.md` | Normalization case study: FDs, closures, BCNF decomposition, lossless-join proof |
 | `docs/use_case_diagram.drawio` and `.png` | Supporting use-case diagram for implementation |
 | `docs/AI_USAGE_LOG.md` | AI assistance and human verification record |
 | `sql/01_schema.sql` | Database, tables and constraints |
-| `sql/02_data.sql` | Planned sample data |
+| `sql/02_data.sql` | Sample data with row-count and business-rule checks at the end |
 | `sql/03_queries.sql` | Planned numbered queries |
 | `sql/04_objects.sql` | Planned views, procedure, function and triggers |
 | `sql/05_roles.sql` | Planned users, roles and grants |
-| `sql/06_normalization_case_study.sql` | Planned normalization case study in its own database |
+| `sql/06_normalization_case_study.sql` | Normalization case study in its own database `se2230_normalization` |
 | `app/` | Planned application source |
 | `.env.example` | Example database connection settings |
 | `docs/report.pdf` | Planned final report |
