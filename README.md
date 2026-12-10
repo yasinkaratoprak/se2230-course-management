@@ -92,11 +92,12 @@ Running `01_schema.sql` → `02_data.sql` → `06_normalization_case_study.sql` 
 
 | Deliverable | File | Main contributor |
 |-------------|------|------------------|
+| 15 numbered queries, each with a one-line description: 3 multi-table joins, 2 outer joins, 2 GROUP BY with HAVING, 2 nested or correlated subqueries, NOT EXISTS, UNION, a CTE and 3 free-choice queries (window ranking, upcoming deadlines, ungraded work) | [sql/03_queries.sql](sql/03_queries.sql), screenshots `q01`–`q15` in [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Yavuzalp Yavan |
 | Views, stored procedure, function and triggers: 4 views (`v_public_user` hides email and password_hash), `sp_submit_assignment`, `fn_course_average`, 9 triggers enforcing BR2–BR9 and BR13 (business-rule trigger: BR5 score ≤ max_points), `trg_grade_audit` writing `grade_audit` | [sql/04_objects.sql](sql/04_objects.sql) | Üzeyir Yasin Karatoprak |
 | Result screenshots of every view, the procedure, the function and the triggers, for the report | [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Üzeyir Yasin Karatoprak |
 | Tests for the SQL objects: sample results for the report and 55 PASS/FAIL checks with valid and invalid writes, self-cleaning | [sql/tests/04_objects_test.sql](sql/tests/04_objects_test.sql) | Üzeyir Yasin Karatoprak |
 
-Running `01` → `02` → `04` → `tests/04_objects_test.sql` on a clean MySQL 8.0.46 server passes all 55 checks and leaves the row counts unchanged. `04_objects.sql` can be run again on the same database.
+On a clean MySQL 8.0.46 server, `03_queries.sql` runs after `01` → `02` and every query returns a non-empty result. Running `01` → `02` → `04` → `tests/04_objects_test.sql` passes all 55 checks and leaves the row counts unchanged. `04_objects.sql` can be run again on the same database.
 
 AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
 
@@ -121,7 +122,7 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 ├── sql/                  # Database scripts, run in numeric order
 │   ├── 01_schema.sql     # Database, tables and constraints
 │   ├── 02_data.sql       # Sample data (20+ rows per table, 288 submissions)
-│   ├── 03_queries.sql    # (planned) Use-case queries
+│   ├── 03_queries.sql    # 15 numbered queries with one-line descriptions
 │   ├── 04_objects.sql    # Views, procedure, function, triggers, grade_audit table
 │   ├── 05_roles.sql      # (planned) Users, roles, privileges
 │   ├── 06_normalization_case_study.sql  # Flat table and BCNF decomposition, separate database
