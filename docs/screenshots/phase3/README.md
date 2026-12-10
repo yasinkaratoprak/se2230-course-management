@@ -15,3 +15,25 @@ Captured on a clean MySQL 8.0.46 server after `01` → `02` → `04`, on 10 Dece
 | [09_other_rule_triggers.png](09_other_rule_triggers.png) | other triggers | BR2, BR4, BR7, BR8, BR13 and BR9 errors |
 | [10_objects_overview.png](10_objects_overview.png) | all | Views, routines and triggers in the database |
 | [11_tests_summary.png](11_tests_summary.png) | tests | `sql/tests/04_objects_test.sql`: 55 of 55 checks pass |
+
+## Queries (`sql/03_queries.sql`)
+
+Captured on a clean MySQL 8.0.46 server after `01` → `02`, on 10 December 2026. Each image shows the query as typed in the `mysql` client and its real output. Queries about deadlines use the reference date `@ref_date = '2026-12-03 12:00:00'` set at the top of the script.
+
+| Image | Query | What it shows |
+|-------|-------|---------------|
+| [q01_join_course_grades.png](q01_join_course_grades.png) | Q1, multi-table join | Scores on the graded assignments of SE 2230 (45 rows) |
+| [q02_join_teachers_courses.png](q02_join_teachers_courses.png) | Q2, multi-table join | Teachers and the courses they teach in 2026-2027 Fall |
+| [q03_join_open_threads.png](q03_join_open_threads.png) | Q3, multi-table join | Messages in open grade discussions with author and role |
+| [q04_outer_join_homework_status.png](q04_outer_join_homework_status.png) | Q4, outer join | SQL Queries Homework status of every enrolled student, NULL for no submission or no grade |
+| [q05_outer_join_polls_per_teacher.png](q05_outer_join_polls_per_teacher.png) | Q5, outer join | Polls created per teacher, 0 for teachers with none |
+| [q06_upcoming_deadlines.png](q06_upcoming_deadlines.png) | Q6, free choice | Upcoming unsubmitted assignments of student 20230001 |
+| [q07_window_rank.png](q07_window_rank.png) | Q7, free choice | Top ten students of SE 2230 ranked with `RANK() OVER` |
+| [q08_having_low_averages.png](q08_having_low_averages.png) | Q8, GROUP BY with HAVING | Assignments with 3+ grades and an average below 77 % |
+| [q09_having_enrollment.png](q09_having_enrollment.png) | Q9, GROUP BY with HAVING | Course offerings with at least 10 students |
+| [q10_correlated_above_average.png](q10_correlated_above_average.png) | Q10, correlated subquery | Students above the average of the same assignment |
+| [q11_nested_regrade_requests.png](q11_nested_regrade_requests.png) | Q11, nested subquery | Students who opened a regrade request |
+| [q12_not_exists_no_submission.png](q12_not_exists_no_submission.png) | Q12, NOT EXISTS | SE 2230 students without any submission |
+| [q13_union_discussion_users.png](q13_union_discussion_users.png) | Q13, UNION | Students and teachers who took part in grade discussions |
+| [q14_cte_above_class_average.png](q14_cte_above_class_average.png) | Q14, WITH (CTE) | SE 2230 students above the class average percentage |
+| [q15_ungraded_per_teacher.png](q15_ungraded_per_teacher.png) | Q15, free choice | Submissions still waiting for a grade per teacher |
