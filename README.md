@@ -93,6 +93,7 @@ Running `01_schema.sql` → `02_data.sql` → `06_normalization_case_study.sql` 
 | Deliverable | File | Main contributor |
 |-------------|------|------------------|
 | Views, stored procedure, function and triggers: 4 views (`v_public_user` hides email and password_hash), `sp_submit_assignment`, `fn_course_average`, 9 triggers enforcing BR2–BR9 and BR13 (business-rule trigger: BR5 score ≤ max_points), `trg_grade_audit` writing `grade_audit` | [sql/04_objects.sql](sql/04_objects.sql) | Üzeyir Yasin Karatoprak |
+| Result screenshots of every view, the procedure, the function and the triggers, for the report | [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Üzeyir Yasin Karatoprak |
 | Tests for the SQL objects: sample results for the report and 55 PASS/FAIL checks with valid and invalid writes, self-cleaning | [sql/tests/04_objects_test.sql](sql/tests/04_objects_test.sql) | Üzeyir Yasin Karatoprak |
 
 Running `01` → `02` → `04` → `tests/04_objects_test.sql` on a clean MySQL 8.0.46 server passes all 55 checks and leaves the row counts unchanged. `04_objects.sql` can be run again on the same database.
