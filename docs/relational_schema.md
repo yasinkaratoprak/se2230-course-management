@@ -26,6 +26,7 @@ Notation: **bold** attributes form the primary key, *italic* attributes are fore
 | poll | (**poll_id**, *course_id*, *created_by*, question, created_at, closes_at) · (created_by, course_id) → teaches |
 | poll_option | (***poll_id***, **option_no**, option_text) · UQ(poll_id, option_text) |
 | vote | (***student_id***, ***poll_id***, *option_no*, voted_at) · (poll_id, option_no) → poll_option |
+| grade_audit | (**audit_id**, grade_id, old_score, new_score, old_feedback NULL, new_feedback NULL, old_teacher_id, new_teacher_id, changed_by, changed_at) · created in `sql/04_objects.sql`, written only by `trg_grade_audit` |
 
 ## 2. Mapping decisions
 
@@ -63,24 +64,24 @@ Foreign keys without an ON DELETE clause use the default RESTRICT behaviour. For
 
 ## 4. Rules the schema cannot enforce
 
-A CHECK constraint can only read the row being written, and MySQL does not support assertions or deferred constraints. The following business rules (BR) need data from another table, another row or the previous value of a row. They will be enforced by triggers or privileges (Phase 3) or by application transactions (Phase 4). The BR numbers are separate from the requirement statements R1–R12 in [requirements.md](requirements.md).
+A CHECK constraint can only read the row being written, and MySQL does not support assertions or deferred constraints. The following business rules (BR) need data from another table, another row or the previous value of a row. Phase 3 enforces them with the triggers and the stored procedure in [`sql/04_objects.sql`](../sql/04_objects.sql) and the privileges in `sql/05_roles.sql`; the rest are left to application transactions (Phase 4). The last column names the object that enforces each rule, and [`sql/tests/04_objects_test.sql`](../sql/tests/04_objects_test.sql) tests every trigger rule with a valid and an invalid write. The BR numbers are separate from the requirement statements R1–R12 in [requirements.md](requirements.md).
 
-| # | Rule | Why a constraint is not enough | Planned enforcement |
+| # | Rule | Why a constraint is not enough | Enforced by |
 |---|---|---|---|
-| BR1 | Every user is a student or a teacher (total specialization) | Needs a row in another table for every `app_user` row | Application inserts `app_user` and the subtype row in one transaction |
-| BR2 | Only a student enrolled in the assignment's course can submit | Needs `assignment.course_id` and `enrollment` | Trigger on `submission` |
-| BR3 | A submission is created or updated only between `published_at` and `due_date` | Needs `assignment` dates | Trigger on `submission` |
-| BR4 | A graded submission cannot be edited | Needs `grade` | Trigger on `submission` |
-| BR5 | `score` ≤ `assignment.max_points` | Needs `assignment` | Trigger on `grade` |
-| BR6 | The grading teacher teaches the course | Needs `assignment.course_id` and `teaches` | Trigger on `grade` |
-| BR7 | Only the owner of the graded submission opens a thread about it | Needs `grade` → `submission.student_id` | Trigger on `discussion_thread` |
-| BR8 | A message author is the thread's student or a teacher of the course | Needs several tables | Trigger on `message` |
-| BR9 | Only an enrolled student votes, and only while the poll is open | Needs `enrollment` and `poll` dates | Trigger on `vote` |
-| BR10 | A poll has at least two options | Counts rows in another table | Application transaction that creates the poll and its options |
-| BR11 | `submission_no` and `message_no` are the next number for their owner | Depends on other rows of the same owner | Application or trigger computes `MAX(...) + 1` |
-| BR12 | Every course has at least one teacher (requirement R3) | Needs a row in `teaches` for every `course` row | Application inserts the course and the creator's `teaches` row in one transaction |
-| BR13 | A grade has at most one open thread at a time, and no message is added to a resolved thread (assumption 8) | Depends on other rows of `discussion_thread` and on the thread's status | Triggers on `discussion_thread` and `message` |
-| BR14 | A cast vote cannot be changed or withdrawn (assumption 10) | A CHECK cannot compare a row with its previous value | No UPDATE or DELETE privilege on `vote` for the student role, or a trigger that rejects them |
+| BR1 | Every user is a student or a teacher (total specialization) | Needs a row in another table for every `app_user` row | Application transaction that inserts `app_user` and the subtype row (Phase 4) |
+| BR2 | Only a student enrolled in the assignment's course can submit | Needs `assignment.course_id` and `enrollment` | `trg_submission_before_insert` |
+| BR3 | A submission is created or updated only between `published_at` and `due_date` | Needs `assignment` dates | `trg_submission_before_insert`, `trg_submission_before_update` |
+| BR4 | A graded submission cannot be edited | Needs `grade` | `trg_submission_before_update` |
+| BR5 | `score` ≤ `assignment.max_points` | Needs `assignment` | `trg_grade_before_insert`, `trg_grade_before_update` |
+| BR6 | The grading teacher teaches the course | Needs `assignment.course_id` and `teaches` | `trg_grade_before_insert`, `trg_grade_before_update` |
+| BR7 | Only the owner of the graded submission opens a thread about it | Needs `grade` → `submission.student_id` | `trg_thread_before_insert`, `trg_thread_before_update` |
+| BR8 | A message author is the thread's student or a teacher of the course | Needs several tables | `trg_message_before_insert` |
+| BR9 | Only an enrolled student votes, and only while the poll is open | Needs `enrollment` and `poll` dates | `trg_vote_before_insert` |
+| BR10 | A poll has at least two options | Counts rows in another table | Application transaction that creates the poll and its options (Phase 4) |
+| BR11 | `submission_no` and `message_no` are the next number for their owner | Depends on other rows of the same owner | `sp_submit_assignment` for `submission_no` (locks the assignment row); the application for `message_no` (Phase 4) |
+| BR12 | Every course has at least one teacher (requirement R3) | Needs a row in `teaches` for every `course` row | Application transaction that inserts the course and the creator's `teaches` row (Phase 4) |
+| BR13 | A grade has at most one open thread at a time, and no message is added to a resolved thread (assumption 8) | Depends on other rows of `discussion_thread` and on the thread's status | `trg_thread_before_insert`, `trg_thread_before_update`, `trg_message_before_insert` |
+| BR14 | A cast vote cannot be changed or withdrawn (assumption 10) | A CHECK cannot compare a row with its previous value | No UPDATE or DELETE privilege on `vote` for the application roles (`sql/05_roles.sql`) |
 
 ## 5. BCNF assessment
 
@@ -102,6 +103,7 @@ A relation is in BCNF when the left side of every non-trivial functional depende
 | poll | {poll_id} | none | Yes |
 | poll_option | {poll_id, option_no}, {poll_id, option_text} | none | Yes |
 | vote | {student_id, poll_id} | none | Yes |
+| grade_audit | {audit_id} | none (see 5.4) | Yes |
 
 Each table stores the attributes of one entity or one relationship, and every attribute depends on the whole key of that entity or relationship. No table repeats facts about another entity. For example, `assignment` does not store the course name, and `grade` does not store the student who submitted.
 
@@ -116,6 +118,10 @@ A `course` row is one offering, so `course_code` repeats across semesters. We as
 ### 5.3 Thread status
 
 `status` can be derived from `resolved_at` ('open' when it is NULL, otherwise 'resolved'), so the dependency `resolved_at → status` holds and `resolved_at` is not a superkey. We keep `status` because it is an attribute in the ER diagram and makes queries and the application easier to read. Both values are in the same row, and `ck_thread_resolution` rejects any row where they disagree. As a result, the redundancy cannot produce inconsistent data. Decomposing would only create a two-column lookup table of `resolved_at` values.
+
+### 5.4 Grade audit log
+
+`grade_audit` (Phase 3) has one row per change of a grade. It stores only `grade_id` and the old and new values, not `assignment_id` or `submission_no`, because those depend on `grade_id` and would give the dependency grade_id → assignment_id, submission_no with a non-key left side. The teacher and score columns record the values at the time of the change, so they depend on the audit row, not on `grade_id`. The table has no foreign key to `grade` on purpose: a log must keep its history and must not change how `grade` can be modified.
 
 ## 6. Notes for the sample data and normalization scripts
 
