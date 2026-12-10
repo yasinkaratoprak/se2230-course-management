@@ -61,7 +61,7 @@ The project context travels with the repository. Agent-specific global plugins a
 |-------|-----|--------|
 | 1. Requirements and ER design | 28 November 2026 | Done |
 | 2. Relational schema and normalization | 5 December 2026 | Done |
-| 3. SQL layer | 12 December 2026 | Next |
+| 3. SQL layer | 12 December 2026 | In progress |
 | 4. Application, report and demo | 19 December 2026 | Planned |
 
 ### Phase 1: Requirements and ER design
@@ -88,7 +88,17 @@ The ER diagram has 11 entity sets including the two subtypes, three weak entity 
 
 Running `01_schema.sql` → `02_data.sql` → `06_normalization_case_study.sql` on a clean MySQL 8.0.46 server completes without errors, every business-rule check returns 0 violations, and the normalization join-back returns the same 24 rows as the flat table.
 
-AI assistance in both phases is recorded with its reviewer in [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
+### Phase 3: SQL layer
+
+| Deliverable | File | Main contributor |
+|-------------|------|------------------|
+| Views, stored procedure, function and triggers: 4 views (`v_public_user` hides email and password_hash), `sp_submit_assignment`, `fn_course_average`, 9 triggers enforcing BR2–BR9 and BR13 (business-rule trigger: BR5 score ≤ max_points), `trg_grade_audit` writing `grade_audit` | [sql/04_objects.sql](sql/04_objects.sql) | Üzeyir Yasin Karatoprak |
+| Result screenshots of every view, the procedure, the function and the triggers, for the report | [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Üzeyir Yasin Karatoprak |
+| Tests for the SQL objects: sample results for the report and 55 PASS/FAIL checks with valid and invalid writes, self-cleaning | [sql/tests/04_objects_test.sql](sql/tests/04_objects_test.sql) | Üzeyir Yasin Karatoprak |
+
+Running `01` → `02` → `04` → `tests/04_objects_test.sql` on a clean MySQL 8.0.46 server passes all 55 checks and leaves the row counts unchanged. `04_objects.sql` can be run again on the same database.
+
+AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
 
 ## Repository Structure
 
@@ -112,9 +122,11 @@ AI assistance in both phases is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── 01_schema.sql     # Database, tables and constraints
 │   ├── 02_data.sql       # Sample data (20+ rows per table, 288 submissions)
 │   ├── 03_queries.sql    # (planned) Use-case queries
-│   ├── 04_objects.sql    # (planned) Views, procedures, triggers
+│   ├── 04_objects.sql    # Views, procedure, function, triggers, grade_audit table
 │   ├── 05_roles.sql      # (planned) Users, roles, privileges
-│   └── 06_normalization_case_study.sql  # Flat table and BCNF decomposition, separate database
+│   ├── 06_normalization_case_study.sql  # Flat table and BCNF decomposition, separate database
+│   └── tests/
+│       └── 04_objects_test.sql  # PASS/FAIL tests for 04_objects.sql (self-cleaning)
 ├── app/                  # (planned) Web application source code
 ├── .env.example          # Template for database connection settings
 ├── .gitignore
@@ -141,7 +153,15 @@ From a terminal:
 ```bash
 mysql -u root -p < sql/01_schema.sql
 mysql -u root -p < sql/02_data.sql
-# ... continue in numeric order
+mysql -u root -p < sql/03_queries.sql
+mysql -u root -p < sql/04_objects.sql
+mysql -u root -p < sql/05_roles.sql
+```
+
+Optional check of the views, procedure, function and triggers. It prints the sample results and a PASS/FAIL line per test, and removes all test data at the end:
+
+```bash
+mysql -u root -p --table < sql/tests/04_objects_test.sql
 ```
 
 In MySQL Workbench, open each file with *File → Open SQL Script* and run it with the lightning-bolt button, in the same order.
