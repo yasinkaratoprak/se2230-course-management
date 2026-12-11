@@ -12,11 +12,11 @@ The team members and student IDs are listed in `README.md`. Each member commits 
 
 ## Current state
 
-Snapshot taken on 4 December 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
+Snapshot taken on 11 December 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
 
 - Phase 1 is on `main`: ER and use-case diagrams, `docs/assumptions.md`, `docs/requirements.md` and `docs/proposal.pdf`.
-- Phase 2 is split among the members: schema (`sql/01_schema.sql`, `docs/relational_schema.md`) by Yasin, sample data (`sql/02_data.sql`) by Yavuzalp, and the normalization case study (`sql/06_normalization_case_study.sql`, `docs/normalization.md`) by Nisan. All three parts are merged (PRs #8, #9 and #10), and `01` → `02` → `06` runs without errors on a clean MySQL 8.0 server. Phase 3 scripts (`03_queries.sql`, `04_objects.sql`, `05_roles.sql`) are next.
-- Phase 3 (due 11 December 2026, 23:59, per the team) is split as: `04_objects.sql` by Yasin, `03_queries.sql` by Yavuzalp, `05_roles.sql` and the relational algebra by Nisan. `04_objects.sql` creates `v_public_user`, `v_class_grades`, `v_upcoming_deadlines`, `v_poll_results`, `sp_submit_assignment`, `fn_course_average` and the triggers listed in `docs/relational_schema.md` section 4; `05_roles.sql` grants on these names. The triggers check deadlines and poll periods against `NOW()`, so new test data needs dates that are open at run time.
+- Phase 2 is split among the members: schema (`sql/01_schema.sql`, `docs/relational_schema.md`) by Yasin, sample data (`sql/02_data.sql`) by Yavuzalp, and the normalization case study (`sql/06_normalization_case_study.sql`, `docs/normalization.md`) by Nisan. All three parts are merged (PRs #8, #9 and #10), and `01` → `02` → `06` runs without errors on a clean MySQL 8.0 server.
+- Phase 3 (due 11 December 2026, 23:59, per the team) is complete on `main`: `04_objects.sql` and its tests by Yasin (PR #17), `03_queries.sql` by Yavuzalp (PR #18), `05_roles.sql` and `docs/relational_algebra.md` by Nisan, with the role login test `sql/tests/05_roles_test.sh` by Yasin. `01` → `06` runs without errors on a clean MySQL 8.0.46 server, `tests/04_objects_test.sql` passes 55/55 and `tests/05_roles_test.sh` passes 32/32. Result screenshots for the report are in `docs/screenshots/phase3/`. `04_objects.sql` creates `v_public_user`, `v_class_grades`, `v_upcoming_deadlines`, `v_poll_results`, `sp_submit_assignment`, `fn_course_average` and the triggers listed in `docs/relational_schema.md` section 4; `05_roles.sql` grants on these names. The triggers check deadlines and poll periods against `NOW()`, so new test data needs dates that are open at run time.
 - The schema creates the database `se2230_course_management`. Table and column names in later scripts must match `docs/relational_schema.md`.
 - `app/` contains only `.gitkeep`. The backend language and framework have yet to be selected by the team. Update setup instructions when that choice is implemented.
 
@@ -37,10 +37,13 @@ Snapshot taken on 4 December 2026. Check the current branch, files and remote hi
 | `docs/AI_USAGE_LOG.md` | AI assistance and human verification record |
 | `sql/01_schema.sql` | Database, tables and constraints |
 | `sql/02_data.sql` | Sample data with row-count and business-rule checks at the end |
-| `sql/03_queries.sql` | Planned numbered queries |
+| `sql/03_queries.sql` | 15 numbered queries with one-line descriptions |
 | `sql/04_objects.sql` | `grade_audit` table, views, procedure, function and business-rule/audit triggers |
 | `sql/tests/04_objects_test.sql` | Self-cleaning PASS/FAIL tests for `04_objects.sql`; also prints the sample results used in the report |
-| `sql/05_roles.sql` | Planned users, roles and grants |
+| `sql/05_roles.sql` | `student_role`, `teacher_role`, test users and least-privilege grants |
+| `sql/tests/05_roles_test.sh` | Logs in as each role user and checks allowed and denied statements (self-cleaning) |
+| `docs/relational_algebra.md` | Relational algebra for Q1, Q9 and Q12 |
+| `docs/screenshots/phase3/` | Phase 3 result screenshots for the report, indexed in its `README.md` |
 | `sql/06_normalization_case_study.sql` | Normalization case study in its own database `se2230_normalization` |
 | `app/` | Planned application source |
 | `.env.example` | Example database connection settings |

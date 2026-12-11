@@ -1,0 +1,175 @@
+#!/usr/bin/env bash
+# =====================================================================
+# SE 2230 Database Systems · Project 9.3 · Course-Management System
+# tests/05_roles_test.sh : log in as each role user and check privileges
+#
+# Run after 01 → 05 from the repository root:
+#   MYSQL_ROOT_PASSWORD='<root password>' bash sql/tests/05_roles_test.sh
+# The mysql client command can be changed with MYSQL, for example for a
+# Docker container:
+#   MYSQL='docker exec -i se2230-mysql8 mysql' MYSQL_ROOT_PASSWORD=rootpw \
+#     bash sql/tests/05_roles_test.sh
+#
+# Every check logs in as student_user or teacher_user (05_roles.sql),
+# runs one statement and compares the result with the expected outcome:
+#   OK      the statement must succeed
+#   1142    table privilege missing  (ERROR 1142: ... command denied)
+#   1370    routine privilege missing (ERROR 1370: execute command denied)
+#   has:X   the statement must succeed and its output must contain X
+# Writes use fixtures created by root (assignment 9101 and poll 9101 in
+# course 4, open from yesterday until next week), so the result does not
+# depend on the date. Root deletes the fixtures and everything the tests
+# wrote, then checks that the row counts are the same as before.
+# The users connect as 'user'@'localhost', so run the client on the
+# database host (or inside its container).
+# =====================================================================
+
+set -u
+
+MYSQL=${MYSQL:-mysql}
+ROOT_PW=${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD to the MySQL root password}
+DB=se2230_course_management
+STUDENT_PW='StudentPass!2026'
+TEACHER_PW='TeacherPass!2026'
+
+run_as() {   # user password sql
+    $MYSQL -u"$1" -p"$2" -N -B "$DB" -e "$3" 2>&1 | grep -v 'Using a password'
+}
+root() {
+    run_as root "$ROOT_PW" "$1"
+}
+
+COUNTS="SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM assignment), (SELECT COUNT(*) FROM submission),
+               (SELECT COUNT(*) FROM grade), (SELECT COUNT(*) FROM grade_audit),
+               (SELECT COUNT(*) FROM poll), (SELECT COUNT(*) FROM poll_option),
+               (SELECT COUNT(*) FROM vote))"
+CLEANUP="DELETE au FROM grade_audit au JOIN grade g ON g.grade_id = au.grade_id
+           WHERE g.assignment_id = 9101;
+         DELETE FROM grade WHERE assignment_id = 9101;
+         DELETE FROM assignment WHERE assignment_id = 9101;
+         DELETE FROM poll WHERE poll_id = 9101;"
+
+# ---------------------------------------------------------------------
+# Fixtures (root): course 4 is MATH 2050, taught by teacher 4; student 24
+# is enrolled in it and has not voted in any of its polls.
+# ---------------------------------------------------------------------
+root "$CLEANUP" >/dev/null
+BEFORE=$(root "$COUNTS")
+SETUP_OUT=$(root "
+INSERT INTO assignment (assignment_id, course_id, published_by, title, description,
+                        due_date, max_points, published_at)
+VALUES (9101, 4, 4, 'Role Test Assignment', 'Created by 05_roles_test.sh.',
+        NOW() + INTERVAL 7 DAY, 10.00, NOW() - INTERVAL 1 DAY);
+INSERT INTO poll (poll_id, course_id, created_by, question, created_at, closes_at)
+VALUES (9101, 4, 4, 'Role test poll', NOW() - INTERVAL 1 HOUR, NOW() + INTERVAL 7 DAY);
+INSERT INTO poll_option (poll_id, option_no, option_text)
+VALUES (9101, 1, 'Yes'), (9101, 2, 'No');")
+if [ -n "$SETUP_OUT" ]; then
+    echo "Fixture setup failed (is 05_roles.sql loaded and the root password right?):"
+    echo "$SETUP_OUT"
+    exit 2
+fi
+
+n=0; passed=0; failed=0
+printf '%-3s  %-4s  %-12s  %-58s  %s\n' '#' 'RES' 'USER' 'CHECK' 'RESULT'
+printf '%s\n' "------------------------------------------------------------------------------------------------------------------------------------------"
+
+check() {   # user password expect description sql
+    local user=$1 pw=$2 expect=$3 desc=$4 sql=$5 out ok=0 shown
+    out=$(run_as "$user" "$pw" "$sql")
+    case $expect in
+        OK)    [[ $out != *ERROR* ]] && ok=1 ;;
+        has:*) [[ $out != *ERROR* && $out == *"${expect#has:}"* ]] && ok=1 ;;
+        *)     [[ $out == *"ERROR $expect"* ]] && ok=1 ;;
+    esac
+    n=$((n + 1))
+    if [ $ok -eq 1 ]; then passed=$((passed + 1)); res=PASS; else failed=$((failed + 1)); res=FAIL; fi
+    shown=$(printf '%s' "$out" | head -1 | sed -E 's/ at line [0-9]+//; s/\t/ | /g' | cut -c1-110)
+    [ -z "$shown" ] && shown='OK'
+    printf '%-3s  %-4s  %-12s  %-58s  %s\n' "$n" "$res" "$user" "$desc" "$shown"
+}
+
+S=student_user; T=teacher_user
+
+# ---------------------------------------------------------------------
+# student_role
+# ---------------------------------------------------------------------
+check $S "$STUDENT_PW" has:student_role 'Logged in with the default role student_role' \
+    "SELECT CURRENT_USER(), CURRENT_ROLE()"
+check $S "$STUDENT_PW" OK   'Reads users through v_public_user' \
+    "SELECT COUNT(*) FROM v_public_user"
+check $S "$STUDENT_PW" 1142 'Cannot read email or password_hash in app_user' \
+    "SELECT email, password_hash FROM app_user LIMIT 1"
+check $S "$STUDENT_PW" OK   'Reads v_upcoming_deadlines' \
+    "SELECT COUNT(*) FROM v_upcoming_deadlines"
+check $S "$STUDENT_PW" OK   'Reads v_poll_results' \
+    "SELECT COUNT(*) FROM v_poll_results"
+check $S "$STUDENT_PW" 1142 'Cannot read the teacher view v_class_grades' \
+    "SELECT COUNT(*) FROM v_class_grades"
+check $S "$STUDENT_PW" OK   'Submits through sp_submit_assignment' \
+    "CALL sp_submit_assignment(24, 9101, 'Role test submission')"
+check $S "$STUDENT_PW" 1142 'Cannot insert into submission directly' \
+    "INSERT INTO submission (assignment_id, submission_no, student_id, content) VALUES (9101, 2, 25, 'x')"
+check $S "$STUDENT_PW" 1142 'Cannot update submission directly' \
+    "UPDATE submission SET content = 'x' WHERE assignment_id = 9101"
+check $S "$STUDENT_PW" OK   'Casts a vote in an open poll' \
+    "INSERT INTO vote (student_id, poll_id, option_no) VALUES (24, 9101, 1)"
+check $S "$STUDENT_PW" 1142 'BR14: cannot change a vote' \
+    "UPDATE vote SET option_no = 2 WHERE student_id = 24 AND poll_id = 9101"
+check $S "$STUDENT_PW" 1142 'BR14: cannot withdraw a vote' \
+    "DELETE FROM vote WHERE student_id = 24 AND poll_id = 9101"
+check $S "$STUDENT_PW" 1142 'Cannot give a grade' \
+    "INSERT INTO grade (assignment_id, submission_no, teacher_id, score) VALUES (9101, 1, 4, 10)"
+check $S "$STUDENT_PW" 1142 'Cannot read grade_audit' \
+    "SELECT COUNT(*) FROM grade_audit"
+check $S "$STUDENT_PW" 1142 'Cannot create a poll' \
+    "INSERT INTO poll (course_id, created_by, question, closes_at) VALUES (4, 4, 'x', NOW() + INTERVAL 1 DAY)"
+check $S "$STUDENT_PW" 1370 'Cannot execute fn_course_average' \
+    "SELECT fn_course_average(4)"
+
+# ---------------------------------------------------------------------
+# teacher_role
+# ---------------------------------------------------------------------
+check $T "$TEACHER_PW" has:teacher_role 'Logged in with the default role teacher_role' \
+    "SELECT CURRENT_USER(), CURRENT_ROLE()"
+check $T "$TEACHER_PW" OK   'Reads v_class_grades' \
+    "SELECT COUNT(*) FROM v_class_grades"
+check $T "$TEACHER_PW" OK   'Executes fn_course_average' \
+    "SELECT fn_course_average(4)"
+check $T "$TEACHER_PW" OK   'Grades the test submission' \
+    "INSERT INTO grade (assignment_id, submission_no, teacher_id, score, feedback) VALUES (9101, 1, 4, 8, 'Good work.')"
+check $T "$TEACHER_PW" OK   'Updates the grade' \
+    "UPDATE grade SET score = 9 WHERE assignment_id = 9101 AND submission_no = 1"
+check $T "$TEACHER_PW" has:teacher_user@localhost 'Reads grade_audit; the change is logged as teacher_user' \
+    "SELECT au.changed_by, au.old_score, au.new_score FROM grade_audit au JOIN grade g ON g.grade_id = au.grade_id WHERE g.assignment_id = 9101"
+check $T "$TEACHER_PW" OK   'Adds a poll option' \
+    "INSERT INTO poll_option (poll_id, option_no, option_text) VALUES (9101, 3, 'Maybe')"
+check $T "$TEACHER_PW" 1142 'Cannot read email or password_hash in app_user' \
+    "SELECT email, password_hash FROM app_user LIMIT 1"
+check $T "$TEACHER_PW" 1142 'Cannot delete a grade' \
+    "DELETE FROM grade WHERE assignment_id = 9101"
+check $T "$TEACHER_PW" 1142 'Cannot delete from grade_audit' \
+    "DELETE FROM grade_audit"
+check $T "$TEACHER_PW" 1142 'Cannot vote' \
+    "INSERT INTO vote (student_id, poll_id, option_no) VALUES (25, 9101, 1)"
+check $T "$TEACHER_PW" 1142 'BR14: cannot change a vote' \
+    "UPDATE vote SET option_no = 2 WHERE student_id = 24 AND poll_id = 9101"
+check $T "$TEACHER_PW" 1370 'Cannot submit for a student (sp_submit_assignment)' \
+    "CALL sp_submit_assignment(25, 9101, 'x')"
+check $T "$TEACHER_PW" 1142 'Cannot create tables (no DDL)' \
+    "CREATE TABLE role_test (id INT)"
+check $T "$TEACHER_PW" 1142 'Cannot drop tables (no DDL)' \
+    "DROP TABLE vote"
+
+# ---------------------------------------------------------------------
+# Clean-up (root)
+# ---------------------------------------------------------------------
+root "$CLEANUP" >/dev/null
+AFTER=$(root "$COUNTS")
+n=$((n + 1))
+if [ "$BEFORE" = "$AFTER" ]; then passed=$((passed + 1)); res=PASS; else failed=$((failed + 1)); res=FAIL; fi
+printf '%-3s  %-4s  %-12s  %-58s  %s\n' "$n" "$res" root 'Clean-up: row counts are the same as before the tests' "$BEFORE -> $AFTER"
+
+echo
+echo "$n checks: $passed passed, $failed failed"
+[ $failed -eq 0 ]
