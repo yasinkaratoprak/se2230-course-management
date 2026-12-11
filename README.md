@@ -15,7 +15,7 @@ git status
 git branch -a
 ```
 
-This is a private repository. Accept your GitHub collaborator invitation and authenticate with your own account before cloning. Configure Git with your own name and email before making contributions.
+The repository is public, so it can be cloned without an account. To contribute, accept your GitHub collaborator invitation, authenticate with your own account and configure Git with your own name and email.
 
 Open the [ER diagram](docs/er_diagram.png) and the [use-case diagram](docs/use_case_diagram.png) directly from your clone. Both editable draw.io files are in the same directory.
 
