@@ -16,6 +16,17 @@ Captured on a clean MySQL 8.0.46 server after `01` → `02` → `04`, on 10 Dece
 | [10_objects_overview.png](10_objects_overview.png) | all | Views, routines and triggers in the database |
 | [11_tests_summary.png](11_tests_summary.png) | tests | `sql/tests/04_objects_test.sql`: 55 of 55 checks pass |
 
+## Roles (`sql/05_roles.sql`)
+
+Captured on a clean MySQL 8.0.46 server after `01` → `05`, on 11 December 2026, by logging in as each test user. The writes use a temporary assignment and poll (id 9101) that were deleted afterwards.
+
+| Image | Object | What it shows |
+|-------|--------|---------------|
+| [12_roles_grants.png](12_roles_grants.png) | `student_role`, `teacher_role` | `SHOW GRANTS` of both users with their role |
+| [13_roles_student_login.png](13_roles_student_login.png) | `student_user` | Reads `v_public_user`, submits through the procedure and votes; `app_user`, direct submission writes, vote changes (BR14), grade writes and `v_class_grades` are denied |
+| [14_roles_teacher_login.png](14_roles_teacher_login.png) | `teacher_user` | Reads `v_class_grades`, grades and regrades (logged in `grade_audit` as `teacher_user`); `app_user`, grade deletion, voting, the student procedure and DDL are denied |
+| [15_roles_test_summary.png](15_roles_test_summary.png) | tests | `sql/tests/05_roles_test.sh`: 32 of 32 checks pass |
+
 ## Queries (`sql/03_queries.sql`)
 
 Captured on a clean MySQL 8.0.46 server after `01` → `02`, on 10 December 2026. Each image shows the query as typed in the `mysql` client and its real output. Queries about deadlines use the reference date `@ref_date = '2026-12-03 12:00:00'` set at the top of the script.
