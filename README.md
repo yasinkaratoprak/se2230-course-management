@@ -61,7 +61,7 @@ The project context travels with the repository. Agent-specific global plugins a
 |-------|-----|--------|
 | 1. Requirements and ER design | 28 November 2026 | Done |
 | 2. Relational schema and normalization | 5 December 2026 | Done |
-| 3. SQL layer | 12 December 2026 | In progress |
+| 3. SQL layer | 12 December 2026 | Done |
 | 4. Application, report and demo | 19 December 2026 | Planned |
 
 ### Phase 1: Requirements and ER design
@@ -96,8 +96,11 @@ Running `01_schema.sql` → `02_data.sql` → `06_normalization_case_study.sql` 
 | Views, stored procedure, function and triggers: 4 views (`v_public_user` hides email and password_hash), `sp_submit_assignment`, `fn_course_average`, 9 triggers enforcing BR2–BR9 and BR13 (business-rule trigger: BR5 score ≤ max_points), `trg_grade_audit` writing `grade_audit` | [sql/04_objects.sql](sql/04_objects.sql) | Üzeyir Yasin Karatoprak |
 | Result screenshots of every view, the procedure, the function and the triggers, for the report | [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Üzeyir Yasin Karatoprak |
 | Tests for the SQL objects: sample results for the report and 55 PASS/FAIL checks with valid and invalid writes, self-cleaning | [sql/tests/04_objects_test.sql](sql/tests/04_objects_test.sql) | Üzeyir Yasin Karatoprak |
+| Two least-privilege roles with GRANT statements: `student_role` (reads through views, submits only through `sp_submit_assignment`, votes without UPDATE/DELETE on `vote` for BR14) and `teacher_role` (grades, polls, `grade_audit` read-only, no DELETE on grades); test users `student_user` and `teacher_user` | [sql/05_roles.sql](sql/05_roles.sql) | Nisan Coşkun |
+| Relational algebra for Q1 (multi-table join), Q9 (grouping with HAVING) and Q12 (NOT EXISTS as set difference) | [docs/relational_algebra.md](docs/relational_algebra.md) | Nisan Coşkun |
+| Role test: logs in as `student_user` and `teacher_user` and checks 31 allowed and denied statements, self-cleaning; login screenshots `12`–`15` | [sql/tests/05_roles_test.sh](sql/tests/05_roles_test.sh), [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Üzeyir Yasin Karatoprak |
 
-On a clean MySQL 8.0.46 server, `03_queries.sql` runs after `01` → `02` and every query returns a non-empty result. Running `01` → `02` → `04` → `tests/04_objects_test.sql` passes all 55 checks and leaves the row counts unchanged. `04_objects.sql` can be run again on the same database.
+On a clean MySQL 8.0.46 server, `03_queries.sql` runs after `01` → `02` and every query returns a non-empty result. Running `01` → `02` → `04` → `tests/04_objects_test.sql` passes all 55 checks and leaves the row counts unchanged. `04_objects.sql` can be run again on the same database. After `05_roles.sql`, `tests/05_roles_test.sh` passes all 32 checks, and `06_normalization_case_study.sql` still runs without errors.
 
 AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
 
@@ -117,6 +120,8 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── relational_schema.md   # Phase 2 ER-to-table mapping, unenforced rules, BCNF assessment
 │   ├── relational_schema.png  # Relational schema diagram; source: relational_schema.drawio
 │   ├── normalization.md  # Phase 2 normalization case study
+│   ├── relational_algebra.md  # Phase 3 relational algebra for Q1, Q9 and Q12
+│   ├── screenshots/phase3/    # Phase 3 result screenshots (index in its README.md)
 │   ├── report.pdf        # (planned) Final report
 │   └── AI_USAGE_LOG.md   # Log of AI tool usage
 ├── sql/                  # Database scripts, run in numeric order
@@ -124,10 +129,11 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── 02_data.sql       # Sample data (20+ rows per table, 288 submissions)
 │   ├── 03_queries.sql    # 15 numbered queries with one-line descriptions
 │   ├── 04_objects.sql    # Views, procedure, function, triggers, grade_audit table
-│   ├── 05_roles.sql      # (planned) Users, roles, privileges
+│   ├── 05_roles.sql      # Roles, test users and least-privilege grants
 │   ├── 06_normalization_case_study.sql  # Flat table and BCNF decomposition, separate database
 │   └── tests/
-│       └── 04_objects_test.sql  # PASS/FAIL tests for 04_objects.sql (self-cleaning)
+│       ├── 04_objects_test.sql  # PASS/FAIL tests for 04_objects.sql (self-cleaning)
+│       └── 05_roles_test.sh     # Logs in as each role user and checks its privileges
 ├── app/                  # (planned) Web application source code
 ├── .env.example          # Template for database connection settings
 ├── .gitignore
@@ -164,6 +170,14 @@ Optional check of the views, procedure, function and triggers. It prints the sam
 ```bash
 mysql -u root -p --table < sql/tests/04_objects_test.sql
 ```
+
+Optional check of the roles. It logs in as `student_user` and `teacher_user` (passwords in `05_roles.sql`), runs allowed and denied statements, and removes its test data at the end. Run it on the database host, because the users are defined for `localhost`:
+
+```bash
+MYSQL_ROOT_PASSWORD='<root password>' bash sql/tests/05_roles_test.sh
+```
+
+In MySQL Workbench, the same check can be done by opening a connection with each user and running the statements shown in `docs/screenshots/phase3/13_roles_student_login.png` and `14_roles_teacher_login.png`.
 
 In MySQL Workbench, open each file with *File → Open SQL Script* and run it with the lightning-bolt button, in the same order.
 
