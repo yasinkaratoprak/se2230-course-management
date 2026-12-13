@@ -8,6 +8,9 @@
 -- Design summary (least privilege):
 --   * Neither role has any privilege on app_user, protecting email and
 --     password_hash. Both read users through v_public_user (definer view).
+--   * Both roles may execute sp_login (definer procedure), which checks
+--     an e-mail address and password hash for the web login without
+--     returning either column (Phase 4).
 --   * student_role:
 --       - reads course/assignment/submission/grade/poll data
 --       - submits/updates assignments only through sp_submit_assignment
@@ -72,6 +75,7 @@ GRANT SELECT ON se2230_course_management.v_public_user        TO 'student_role';
 GRANT SELECT ON se2230_course_management.v_upcoming_deadlines TO 'student_role';
 GRANT SELECT ON se2230_course_management.v_poll_results       TO 'student_role';
 GRANT EXECUTE ON PROCEDURE se2230_course_management.sp_submit_assignment TO 'student_role';
+GRANT EXECUTE ON PROCEDURE se2230_course_management.sp_login             TO 'student_role';
 
 -- ---------------------------------------------------------------------
 -- 3. Grants for teacher_role
@@ -99,6 +103,7 @@ GRANT SELECT  ON se2230_course_management.v_public_user  TO 'teacher_role';
 GRANT SELECT  ON se2230_course_management.v_class_grades TO 'teacher_role';
 GRANT SELECT  ON se2230_course_management.v_poll_results TO 'teacher_role';
 GRANT EXECUTE ON FUNCTION se2230_course_management.fn_course_average TO 'teacher_role';
+GRANT EXECUTE ON PROCEDURE se2230_course_management.sp_login TO 'teacher_role';
 
 -- ---------------------------------------------------------------------
 -- 4. Create users, assign roles and set default roles

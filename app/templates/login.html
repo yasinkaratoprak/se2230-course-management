@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+
+{% block public %}
+<main class="login-page">
+  <div class="login-box">
+    <div class="login-brand">
+      <span class="brand-mark">CM</span>
+      <div>
+        <p class="login-system">Course Management</p>
+        <p class="login-sub">SE 2230 · Project 9.3</p>
+      </div>
+    </div>
+
+    <h1 class="login-title">Sign in</h1>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="flash flash-{{ category if category in ['success', 'error', 'warning', 'info'] else 'info' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+    {% endfor %}
+    {% endwith %}
+
+    <form method="post" action="{{ url_for('auth.login') }}" class="form" novalidate>
+      <div class="field">
+        <label for="email">E-mail address</label>
+        <input type="text" id="email" name="email" value="{{ email }}" autocomplete="username" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+    </form>
+
+    <p class="login-help">Use the e-mail address registered for your courses. Teachers and students sign in on the same page.</p>
+  </div>
+  <p class="login-footer">SE 2230 Database Systems · 2026-2027 Fall</p>
+</main>
+{% endblock %}

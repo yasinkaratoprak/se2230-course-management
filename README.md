@@ -19,7 +19,7 @@ The repository is public, so it can be cloned without an account. To contribute,
 
 Open the [ER diagram](docs/er_diagram.png) and the [use-case diagram](docs/use_case_diagram.png) directly from your clone. Both editable draw.io files are in the same directory.
 
-The [ER assumptions](docs/assumptions.md) document the rules that supplement the diagram, and the [Phase 1 proposal](docs/proposal.pdf) is in `docs/`. The Phase 2 [relational schema](docs/relational_schema.md) explains how the ER diagram maps to `sql/01_schema.sql`, with a [schema diagram](docs/relational_schema.png). The remaining SQL scripts, application and final report will be added in later phases. Check the current files and branch history as development progresses.
+The [ER assumptions](docs/assumptions.md) document the rules that supplement the diagram, and the [Phase 1 proposal](docs/proposal.pdf) is in `docs/`. The Phase 2 [relational schema](docs/relational_schema.md) explains how the ER diagram maps to `sql/01_schema.sql`, with a [schema diagram](docs/relational_schema.png). The Phase 4 web application is being built in `app/`, and the final report will be added at the end of Phase 4. Check the current files and branch history as development progresses.
 
 ## Working With AI Coding Agents
 
@@ -62,7 +62,7 @@ The project context travels with the repository. Agent-specific global plugins a
 | 1. Requirements and ER design | 28 November 2026 | Done |
 | 2. Relational schema and normalization | 5 December 2026 | Done |
 | 3. SQL layer | 12 December 2026 | Done |
-| 4. Application, report and demo | 19 December 2026 | Planned |
+| 4. Application, report and demo | 19 December 2026 | In progress |
 
 ### Phase 1: Requirements and ER design
 
@@ -102,6 +102,23 @@ Running `01_schema.sql` → `02_data.sql` → `06_normalization_case_study.sql` 
 
 On a clean MySQL 8.0.46 server, `03_queries.sql` runs after `01` → `02` and every query returns a non-empty result. Running `01` → `02` → `04` → `tests/04_objects_test.sql` passes all 55 checks and leaves the row counts unchanged. `04_objects.sql` can be run again on the same database. After `05_roles.sql`, `tests/05_roles_test.sh` passes all 32 checks, and `06_normalization_case_study.sql` still runs without errors.
 
+### Phase 4: Application, report and demo
+
+The web application is a small server-rendered Flask app with raw, parameterized SQL (PyMySQL). It connects as `student_user` or `teacher_user` from `05_roles.sql`, depending on who is signed in, never as root.
+
+| Deliverable | File | Main contributor | Status |
+|-------------|------|------------------|--------|
+| App skeleton: per-request connection as the signed-in user's role (`get_db()`), login and logout, `@login_required`, `@teacher_required`, `@student_required` | [app/app.py](app/app.py), [app/db.py](app/db.py), [app/auth.py](app/auth.py) | Üzeyir Yasin Karatoprak | Done |
+| Login procedure `sp_login` (definer rights, because neither role can read `app_user`), its grants and tests | [sql/04_objects.sql](sql/04_objects.sql), [sql/05_roles.sql](sql/05_roles.sql), [sql/tests/](sql/tests/) | Üzeyir Yasin Karatoprak | Done |
+| SQL injection demo: `' OR '1'='1` in the login form fails | [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Üzeyir Yasin Karatoprak | Done |
+| Shared page layout and stylesheet, style guide page at `/style-guide` | [app/templates/base.html](app/templates/base.html), [app/static/style.css](app/static/style.css), [app/templates/style_guide.html](app/templates/style_guide.html) | Üzeyir Yasin Karatoprak | Done |
+| Course pages, assignment list and submission | `app/` | Yavuzalp Yavan | Planned |
+| Poll creation transaction (COMMIT/ROLLBACK), grade editing, deleting an enrollment | `app/` | Nisan Coşkun | Planned |
+| Optional index bonus | `sql/07_index.sql` | Yavuzalp Yavan | Planned |
+| Final report (≤ 12 pages) and demo | `docs/report.pdf` | Team | Planned |
+
+`sp_login` adds one check to `tests/04_objects_test.sql` (56 in total) and four to `tests/05_roles_test.sh` (36 in total). On a clean MySQL 8.0.46 server, `01` → `05` run without errors and both test files pass all of their checks.
+
 AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
 
 ## Repository Structure
@@ -122,6 +139,7 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── normalization.md  # Phase 2 normalization case study
 │   ├── relational_algebra.md  # Phase 3 relational algebra for Q1, Q9 and Q12
 │   ├── screenshots/phase3/    # Phase 3 result screenshots (index in its README.md)
+│   ├── screenshots/phase4/    # Phase 4 SQL injection demo (index in its README.md)
 │   ├── report.pdf        # (planned) Final report
 │   └── AI_USAGE_LOG.md   # Log of AI tool usage
 ├── sql/                  # Database scripts, run in numeric order
@@ -134,7 +152,13 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   └── tests/
 │       ├── 04_objects_test.sql  # PASS/FAIL tests for 04_objects.sql (self-cleaning)
 │       └── 05_roles_test.sh     # Logs in as each role user and checks its privileges
-├── app/                  # (planned) Web application source code
+├── app/                  # Phase 4 web application (Flask, raw SQL)
+│   ├── app.py            # App factory settings, navigation, routes, error pages
+│   ├── db.py             # get_db(): connection as student_user or teacher_user
+│   ├── auth.py           # Login through sp_login, logout, role decorators
+│   ├── requirements.txt  # Python dependencies
+│   ├── templates/        # Jinja templates; every page extends base.html
+│   └── static/style.css  # Shared stylesheet (classes listed on /style-guide)
 ├── .env.example          # Template for database connection settings
 ├── .gitignore
 └── README.md
@@ -148,8 +172,9 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 
 - MySQL 8 (8.0.16 or newer, needed for enforced `CHECK` constraints)
 - MySQL Workbench
+- Python 3.10 or newer for the web application
 
-The backend framework and application dependencies will be documented when implementation begins. Scripts marked as planned in the repository structure are added in later phases.
+Scripts marked as planned in the repository structure are added later in Phase 4.
 
 **Database**
 
@@ -183,10 +208,40 @@ In MySQL Workbench, open each file with *File → Open SQL Script* and run it wi
 
 `06_normalization_case_study.sql` creates its own database for the normalization case study, so its deliberately unnormalized table is not part of the project schema.
 
-**Application (planned)**
+**Application**
 
-1. Copy `.env.example` to `.env` and fill in the credentials of the limited database user created by `05_roles.sql`.
-2. Start the web application in `app/` (instructions to be added).
+Run `01` → `02` → `04` → `05` first, because the app signs in through `sp_login` and connects as the users created by `05_roles.sql`. Then, from the repository root:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r app/requirements.txt
+cp .env.example .env               # Windows: copy .env.example .env
+```
+
+Open `.env` and fill in the passwords of `student_user` and `teacher_user` from `05_roles.sql` and a random `FLASK_SECRET_KEY` (`python -c "import secrets; print(secrets.token_hex(32))"`). The app reads `.env` from the repository root. Then start it:
+
+```bash
+cd app
+flask run
+```
+
+Open http://127.0.0.1:5000 and sign in with one of the sample accounts from `02_data.sql`:
+
+| Role | E-mail address | Password |
+|------|----------------|----------|
+| Teacher | `ayse.demir@uni.example.edu` | `sample-user-01` |
+| Student | `ahmet.yilmaz@stu.example.edu` | `sample-user-21` |
+
+These are sample-data passwords only. A teacher's pages use `teacher_user` and a student's pages use `student_user`, so the database grants from `05_roles.sql` apply to everything the app does.
+
+**Writing pages (for the team)**
+
+- Extend `base.html` and fill the `breadcrumb` and `content` blocks. Add a sidebar link by adding an entry to `NAV_ITEMS` in `app.py`.
+- Get a connection with `get_db()` from `db.py` and always pass values as parameters: `cur.execute("... WHERE id = %s", (value,))`. Never build SQL with f-strings or `+`.
+- The connection does not commit by itself: call `db.commit()` after a write, `db.rollback()` on an error.
+- Protect routes with `@login_required`, `@teacher_required` or `@student_required` from `auth.py`. `session['user_id']` and `session['user_type']` (`'S'` or `'T'`) hold the signed-in user.
+- Use the classes from `style.css` instead of new CSS. Sign in and open `/style-guide` to see every component (tables, badges, buttons, forms, flash messages, empty state) next to the HTML that produces it.
 
 `.env` is listed in `.gitignore`, so never commit real credentials.
 

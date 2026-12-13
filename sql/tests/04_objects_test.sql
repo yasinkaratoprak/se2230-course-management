@@ -188,6 +188,22 @@ CALL tst_run(18, 'Procedure: unknown assignment is rejected',
     'Assignment does not exist', 'CALL sp_submit_assignment(51, 99999, ''x'')');
 
 -- ---------------------------------------------------------------------
+-- 4b. Login procedure sp_login (Phase 4)
+-- ---------------------------------------------------------------------
+-- Sample results for the report: the right password returns one row
+-- without email or password_hash; a wrong password and the injection
+-- string ' OR '1'='1 return no row. tests/05_roles_test.sh checks the
+-- same calls while logged in as student_user and teacher_user.
+
+CALL sp_login('ahmet.yilmaz@stu.example.edu', SHA2('sample-user-21', 256));
+CALL sp_login('ahmet.yilmaz@stu.example.edu', SHA2('wrong-password', 256));
+CALL sp_login(''' OR ''1''=''1', SHA2(''' OR ''1''=''1', 256));
+
+CALL tst_check(56, 'sp_login runs with the privileges of its definer (SQL SECURITY DEFINER)',
+    (SELECT security_type = 'DEFINER' FROM information_schema.routines
+     WHERE routine_schema = DATABASE() AND routine_name = 'sp_login'));
+
+-- ---------------------------------------------------------------------
 -- 5. Submission triggers (BR2, BR3, BR4)
 -- ---------------------------------------------------------------------
 

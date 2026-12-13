@@ -13,7 +13,8 @@
 --                           v_upcoming_deadlines (open assignments per student)
 --                           v_poll_results       (derived attribute vote_count)
 --   3. Function             fn_course_average(p_course_id)
---   4. Stored procedure     sp_submit_assignment(p_student_id, p_assignment_id, p_content)
+--   4. Stored procedures    sp_submit_assignment(p_student_id, p_assignment_id, p_content)
+--                           sp_login(p_email, p_password_hash)  (Phase 4 web login)
 --   5. Triggers             business rules BR2-BR9 and BR13 from
 --                           docs/relational_schema.md section 4, and the
 --                           grade audit log
@@ -200,9 +201,9 @@ END //
 DELIMITER ;
 
 -- =====================================================================
--- 4. Stored procedure
+-- 4. Stored procedures
 -- =====================================================================
--- Use case 2: a student submits or resubmits text for an assignment.
+-- 4a. Use case 2: a student submits or resubmits text for an assignment.
 --   * No submission yet → INSERT with submission_no = MAX + 1 within the
 --     assignment (BR11). The assignment row is locked (FOR UPDATE), so
 --     two students submitting at the same moment cannot get the same
@@ -286,6 +287,38 @@ BEGIN
     FROM submission s
     WHERE s.assignment_id = p_assignment_id
       AND s.submission_no = v_submission_no;
+END //
+DELIMITER ;
+
+-- 4b. Login for the Phase 4 web application.
+--     Neither application role may read app_user (05_roles.sql keeps
+--     email and password_hash away from them), so the application cannot
+--     check a password with a SELECT of its own. This procedure runs with
+--     the privileges of its definer (SQL SECURITY DEFINER) and compares
+--     the e-mail address and the SHA-256 hash of the password inside the
+--     database. It never returns email or password_hash:
+--       * match    → one row (user_id, user_type, first_name, last_name)
+--       * no match → an empty result set
+--     Both values are compared as data in a WHERE clause, so input such as
+--     ' OR '1'='1 cannot change the query. The application also sends them
+--     as parameters (app/auth.py).
+
+DROP PROCEDURE IF EXISTS sp_login;
+
+DELIMITER //
+CREATE PROCEDURE sp_login(
+    IN p_email          VARCHAR(255),
+    IN p_password_hash  CHAR(64)
+)
+SQL SECURITY DEFINER
+READS SQL DATA
+COMMENT 'Check an e-mail address and SHA-256 password hash; return the user or no row'
+BEGIN
+    SELECT u.user_id, u.user_type, u.first_name, u.last_name
+    FROM app_user u
+    WHERE u.email = TRIM(p_email)
+      AND u.password_hash = LOWER(p_password_hash)
+    LIMIT 1;
 END //
 DELIMITER ;
 

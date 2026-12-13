@@ -16,6 +16,7 @@
 #   1142    table privilege missing  (ERROR 1142: ... command denied)
 #   1370    routine privilege missing (ERROR 1370: execute command denied)
 #   has:X   the statement must succeed and its output must contain X
+#   empty   the statement must succeed and return no row
 # Writes use fixtures created by root (assignment 9101 and poll 9101 in
 # course 4, open from yesterday until next week), so the result does not
 # depend on the date. Root deletes the fixtures and everything the tests
@@ -33,7 +34,7 @@ STUDENT_PW='StudentPass!2026'
 TEACHER_PW='TeacherPass!2026'
 
 run_as() {   # user password sql
-    $MYSQL -u"$1" -p"$2" -N -B "$DB" -e "$3" 2>&1 | grep -v 'Using a password'
+    $MYSQL --default-character-set=utf8mb4 -u"$1" -p"$2" -N -B "$DB" -e "$3" 2>&1 | grep -v 'Using a password'
 }
 root() {
     run_as root "$ROOT_PW" "$1"
@@ -80,6 +81,7 @@ check() {   # user password expect description sql
     case $expect in
         OK)    [[ $out != *ERROR* ]] && ok=1 ;;
         has:*) [[ $out != *ERROR* && $out == *"${expect#has:}"* ]] && ok=1 ;;
+        empty) [[ -z $out ]] && ok=1 ;;
         *)     [[ $out == *"ERROR $expect"* ]] && ok=1 ;;
     esac
     n=$((n + 1))
@@ -126,6 +128,12 @@ check $S "$STUDENT_PW" 1142 'Cannot create a poll' \
     "INSERT INTO poll (course_id, created_by, question, closes_at) VALUES (4, 4, 'x', NOW() + INTERVAL 1 DAY)"
 check $S "$STUDENT_PW" 1370 'Cannot execute fn_course_average' \
     "SELECT fn_course_average(4)"
+check $S "$STUDENT_PW" has:Ahmet 'Login (sp_login): right password returns the user' \
+    "CALL sp_login('ahmet.yilmaz@stu.example.edu', SHA2('sample-user-21', 256))"
+check $S "$STUDENT_PW" empty 'Login (sp_login): wrong password returns no row' \
+    "CALL sp_login('ahmet.yilmaz@stu.example.edu', SHA2('wrong-password', 256))"
+check $S "$STUDENT_PW" empty "Login (sp_login): ' OR '1'='1 as e-mail and password fails" \
+    "CALL sp_login(''' OR ''1''=''1', SHA2(''' OR ''1''=''1', 256))"
 
 # ---------------------------------------------------------------------
 # teacher_role
@@ -146,6 +154,8 @@ check $T "$TEACHER_PW" OK   'Adds a poll option' \
     "INSERT INTO poll_option (poll_id, option_no, option_text) VALUES (9101, 3, 'Maybe')"
 check $T "$TEACHER_PW" 1142 'Cannot read email or password_hash in app_user' \
     "SELECT email, password_hash FROM app_user LIMIT 1"
+check $T "$TEACHER_PW" has:Demir 'Login (sp_login): right password returns the user' \
+    "CALL sp_login('ayse.demir@uni.example.edu', SHA2('sample-user-01', 256))"
 check $T "$TEACHER_PW" 1142 'Cannot delete a grade' \
     "DELETE FROM grade WHERE assignment_id = 9101"
 check $T "$TEACHER_PW" 1142 'Cannot delete from grade_audit' \

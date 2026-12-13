@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}<span aria-current="page">Error {{ code }}</span>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ title }}</h1>
+</div>
+<div class="panel">
+  <div class="panel-body">
+    <p>{{ message }}</p>
+    <p class="muted">Error {{ code }}</p>
+    <p><a class="btn btn-secondary" href="{{ url_for('index') }}">Go to the start page</a></p>
+  </div>
+</div>
+{% endblock %}
+
+{% block public_content %}
+<div class="login-box">
+  <h1 class="login-title">{{ title }}</h1>
+  <p>{{ message }}</p>
+  <p class="muted">Error {{ code }}</p>
+  <p><a class="btn btn-secondary" href="{{ url_for('auth.login') }}">Go to the sign-in page</a></p>
+</div>
+{% endblock %}
