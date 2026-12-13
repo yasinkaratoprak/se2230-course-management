@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Style guide{% endblock %}
+{% block breadcrumb %}<span>Help</span><span class="sep">/</span><span aria-current="page">Style guide</span>{% endblock %}
+
+{% macro example(code) -%}
+<div class="guide-example">{{ code }}</div>
+<pre class="guide-code">{{ code|forceescape }}</pre>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Style guide</h1>
+    <p class="subtitle">The building blocks every page uses. Copy the markup below; do not write page-specific CSS.</p>
+  </div>
+</div>
+
+<section class="guide-section">
+  <h2>Page template</h2>
+  <p>Every page extends <code>base.html</code>. Fill the <code>title</code>, <code>breadcrumb</code> and <code>content</code> blocks. Flash messages appear above the content by themselves.</p>
+  <pre class="guide-code">{% raw %}{% extends "base.html" %}
+{% block title %}SE 2230{% endblock %}
+{% block breadcrumb %}
+  &lt;a href="{{ url_for('courses') }}"&gt;Courses&lt;/a&gt;&lt;span class="sep"&gt;/&lt;/span&gt;
+  &lt;span aria-current="page"&gt;SE 2230&lt;/span&gt;
+{% endblock %}
+
+{% block content %}
+&lt;div class="page-header"&gt;
+  &lt;div&gt;
+    &lt;h1&gt;SE 2230 Database Systems&lt;/h1&gt;
+    &lt;p class="subtitle"&gt;2026-2027 Fall · 32 students&lt;/p&gt;
+  &lt;/div&gt;
+  &lt;div class="page-actions"&gt;
+    &lt;a class="btn btn-primary" href="..."&gt;New poll&lt;/a&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+...
+{% endblock %}{% endraw %}</pre>
+  <p class="small muted">Add a sidebar entry in <code>NAV_ITEMS</code> in <code>app.py</code>.</p>
+</section>
+
+<section class="guide-section">
+  <h2>Panel with a table</h2>
+  <p>Group each section of a page in a <code>.panel</code>. Tables use <code>.table</code>; right-align numbers with <code>.num</code> and put row buttons in <code>.actions</code>.</p>
+  {% set code %}<div class="panel">
+  <div class="panel-header">
+    <h2>Assignments</h2>
+    <a class="btn btn-secondary btn-sm" href="#">New assignment</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Assignment</th><th>Due</th><th class="num">Submitted</th><th class="num">Average</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr><td><a href="#">ER Diagram</a></td><td>19 Oct 2026, 23:59</td><td class="num">30 / 32</td><td class="num">77.7%</td><td><span class="badge badge-success">Graded</span></td><td class="actions"><a class="btn btn-secondary btn-sm" href="#">Grades</a></td></tr>
+        <tr><td><a href="#">SQL Queries Homework</a></td><td>9 Nov 2026, 23:59</td><td class="num">30 / 32</td><td class="num">76.5%</td><td><span class="badge badge-warning">15 to grade</span></td><td class="actions"><a class="btn btn-secondary btn-sm" href="#">Grades</a></td></tr>
+        <tr><td><a href="#">Normalization Exercise</a></td><td>14 Dec 2026, 23:59</td><td class="num">0 / 32</td><td class="num muted">–</td><td><span class="badge badge-neutral">Open</span></td><td class="actions"><a class="btn btn-secondary btn-sm" href="#">Grades</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>{% endset %}
+  {{ example(code) }}
+</section>
+
+<section class="guide-section">
+  <h2>Badges</h2>
+  <p>Short status labels. Use one colour per meaning across the whole application.</p>
+  {% set code %}<div class="guide-row">
+  <span class="badge badge-success">Submitted</span>
+  <span class="badge badge-warning">Due in 6 hours</span>
+  <span class="badge badge-danger">Missing</span>
+  <span class="badge badge-neutral">Closed</span>
+</div>{% endset %}
+  {{ example(code) }}
+  <table class="table">
+    <thead><tr><th>Class</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td><code>badge-success</code></td><td>Submitted, graded, open poll, resolved thread</td></tr>
+      <tr><td><code>badge-warning</code></td><td>Waiting for a grade, deadline within 24 hours, open regrade request</td></tr>
+      <tr><td><code>badge-danger</code></td><td>Missing submission, deadline passed</td></tr>
+      <tr><td><code>badge-neutral</code></td><td>Closed poll, not submitted yet, any plain label</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="guide-section">
+  <h2>Buttons</h2>
+  <p>One primary button per page or form. Use <code>btn-danger</code> only for removing something, and ask for confirmation.</p>
+  {% set code %}<div class="guide-row">
+  <button type="button" class="btn btn-primary">Save grade</button>
+  <button type="button" class="btn btn-secondary">Cancel</button>
+  <button type="button" class="btn btn-danger">Remove from course</button>
+  <button type="button" class="btn btn-secondary btn-sm">Small</button>
+  <button type="button" class="btn btn-link">Link button</button>
+</div>{% endset %}
+  {{ example(code) }}
+  <pre class="guide-code">&lt;form method="post" action="..." onsubmit="return confirm('Remove Ahmet Yılmaz from SE 2230?');"&gt;
+  &lt;button type="submit" class="btn btn-danger btn-sm"&gt;Remove from course&lt;/button&gt;
+&lt;/form&gt;</pre>
+</section>
+
+<section class="guide-section">
+  <h2>Forms</h2>
+  <p>Wrap each input in <code>.field</code> with its label. Add <code>.has-error</code> and an <code>.error-text</code> line when a value is rejected.</p>
+  {% set code %}<form class="form" onsubmit="return false;">
+  <div class="field">
+    <label for="g-question">Question <span class="required">*</span></label>
+    <input type="text" id="g-question" value="Which topic should the review session cover?">
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="g-closes">Closes at</label>
+      <input type="datetime-local" id="g-closes" value="2026-12-18T23:59">
+    </div>
+    <div class="field has-error">
+      <label for="g-score">Score</label>
+      <input type="number" id="g-score" value="120">
+      <p class="error-text">BR5: score must not exceed max_points (100).</p>
+    </div>
+  </div>
+  <div class="field">
+    <label for="g-feedback">Feedback</label>
+    <textarea id="g-feedback">Clear diagram. Check the participation of SUBMISSION in RECEIVES.</textarea>
+    <p class="hint">Students see this text with their grade.</p>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a class="btn btn-secondary" href="#">Cancel</a>
+  </div>
+</form>{% endset %}
+  {{ example(code) }}
+</section>
+
+<section class="guide-section">
+  <h2>Flash messages</h2>
+  <p>Call <code>flash(message, category)</code> in the view; <code>base.html</code> shows it on the next page. Show every MySQL error this way with <code>db_error_message(err)</code> instead of letting the page fail.</p>
+  <div class="flash flash-success">Grade saved.</div>
+  <div class="flash flash-error">BR3: the submission deadline for this assignment has passed.</div>
+  <div class="flash flash-warning">This poll closes in 2 hours.</div>
+  <div class="flash flash-info">You have been signed out.</div>
+  <pre class="guide-code">from db import get_db, db_error_message
+
+conn = get_db()
+try:
+    with conn.cursor() as cur:
+        cur.execute("UPDATE grade SET score = %s, feedback = %s WHERE grade_id = %s",
+                    (score, feedback, grade_id))
+    conn.commit()
+    flash("Grade saved.", "success")
+except pymysql.MySQLError as err:
+    conn.rollback()
+    flash(db_error_message(err), "error")</pre>
+  <p class="small muted">Categories: <code>success</code>, <code>error</code>, <code>warning</code>, <code>info</code>.</p>
+</section>
+
+<section class="guide-section">
+  <h2>Empty state</h2>
+  <p>Show this instead of an empty table.</p>
+  {% set code %}<div class="empty-state">
+  <p class="empty-title">No polls yet</p>
+  <p>Polls you create for this course will appear here.</p>
+  <a class="btn btn-secondary btn-sm" href="#">New poll</a>
+</div>{% endset %}
+  {{ example(code) }}
+</section>
+
+<section class="guide-section">
+  <h2>Details list</h2>
+  {% set code %}<div class="panel">
+  <div class="panel-body">
+    <dl class="details">
+      <dt>Course</dt><dd>SE 2230 Database Systems</dd>
+      <dt>Due</dt><dd>14 Dec 2026, 23:59 <span class="badge badge-warning">Due in 30 hours</span></dd>
+      <dt>Max points</dt><dd>100</dd>
+    </dl>
+  </div>
+</div>{% endset %}
+  {{ example(code) }}
+</section>
+
+<section class="guide-section">
+  <h2>Colours</h2>
+  <table class="table">
+    <thead><tr><th>Variable</th><th>Value</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td><span class="swatch swatch-accent"></span><code>--accent</code></td><td><code>#2b5d9b</code></td><td>Links, primary buttons, active menu entry. The only accent colour.</td></tr>
+      <tr><td><span class="swatch swatch-text"></span><code>--text</code></td><td><code>#1f2328</code></td><td>Body text</td></tr>
+      <tr><td><span class="swatch swatch-muted"></span><code>--text-muted</code></td><td><code>#5f6b7a</code></td><td>Secondary text, table headings</td></tr>
+      <tr><td><span class="swatch swatch-border"></span><code>--border</code></td><td><code>#d8dde3</code></td><td>Every border and divider</td></tr>
+    </tbody>
+  </table>
+</section>
+{% endblock %}
