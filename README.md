@@ -226,7 +226,7 @@ cd app
 flask run
 ```
 
-Open http://127.0.0.1:5000 and sign in with one of the sample accounts from `02_data.sql`:
+Open http://127.0.0.1:5000 and sign in with one of the sample accounts from `02_data.sql`. On macOS, port 5000 is often taken by the AirPlay Receiver (System Settings → General → AirDrop & Handoff); in that case run `flask run --port 5050` and open http://127.0.0.1:5050 instead.
 
 | Role | E-mail address | Password |
 |------|----------------|----------|

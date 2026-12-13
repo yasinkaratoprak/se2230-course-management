@@ -11,4 +11,4 @@ Captured on a clean MySQL 8.0.46 server after `01` → `05`, on 13 December 2026
 
 Why it fails: `app/auth.py` runs `cur.execute("CALL sp_login(%s, %s)", (email, hash_password(password)))`. PyMySQL sends each value as a quoted, escaped literal, and the password is hashed before it reaches the database, so neither field can change the statement.
 
-The login page image was rendered from the app's own HTML and CSS with a print renderer, not taken in a browser, so spacing can differ slightly from Chrome or Firefox. It can be recaptured in a browser before the report.
+The login page image was taken in a browser: the injection string was typed into both fields of the running app and the form was submitted. The password field is empty in the image because browsers do not refill a password field after a failed sign-in; the e-mail field keeps the submitted text.
