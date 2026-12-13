@@ -12,6 +12,7 @@ Thumbs.db
 # Python artifacts
 __pycache__/
 venv/
+.venv/
 
 # Node artifacts
 node_modules/
