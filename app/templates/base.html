@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Course Management{% endblock %} · Course Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+{% if session.get('user_id') %}
+<body class="app">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('courses') }}">
+      <span class="brand-mark">CM</span>
+      <span class="brand-name">Course Management</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <ul>
+        {% for item in nav_items %}
+        <li><a href="{{ item.path }}"{% if item.active %} class="active" aria-current="page"{% endif %}>{{ item.label }}</a></li>
+        {% endfor %}
+      </ul>
+      <p class="nav-heading">Help</p>
+      <ul>
+        <li><a href="{{ url_for('style_guide') }}"{% if request.endpoint == 'style_guide' %} class="active" aria-current="page"{% endif %}>Style guide</a></li>
+      </ul>
+    </nav>
+    <p class="sidebar-footer">SE 2230 · 2026-2027 Fall</p>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        {% block breadcrumb %}{% endblock %}
+      </nav>
+      <div class="topbar-user">
+        <span class="user-name">{{ user_name }}</span>
+        <span class="role-tag">{{ role_name }}</span>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <button type="submit" class="btn btn-link">Sign out</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category if category in ['success', 'error', 'warning', 'info'] else 'info' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+{% else %}
+<body class="public">
+  {% block public %}
+  <main class="public-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="flash flash-{{ category if category in ['success', 'error', 'warning', 'info'] else 'info' }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
+    {% endfor %}
+    {% endwith %}
+    {% block public_content %}{% endblock %}
+  </main>
+  {% endblock %}
+</body>
+{% endif %}
+</html>
