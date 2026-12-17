@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Submit {{ assignment.title }}{% endblock %}
+{% block breadcrumb %}
+<a href="{{ url_for('courses') }}">Courses</a><span class="sep">/</span>
+<a href="{{ url_for('course_detail', course_id=assignment.course_id) }}">{{ assignment.course_code }}</a><span class="sep">/</span>
+<span aria-current="page">{{ assignment.title }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ assignment.title }}</h1>
+    <p class="subtitle">{{ assignment.course_code }} {{ assignment.course_name }}</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-body">
+    <dl class="details">
+      <dt>Due</dt>
+      <dd>
+        {{ assignment.due_date|datetime }}
+        {% if not assignment.is_open %}<span class="badge badge-danger">Closed</span>{% endif %}
+      </dd>
+      <dt>Max points</dt><dd>{{ assignment.max_points|round(0)|int }}</dd>
+      {% if assignment.description %}<dt>Description</dt><dd>{{ assignment.description }}</dd>{% endif %}
+      <dt>Your submission</dt>
+      <dd>
+        {% if assignment.last_submitted_at %}
+          <span class="badge badge-success">Submitted</span> last saved {{ assignment.last_submitted_at|datetime }}
+        {% else %}
+          <span class="badge badge-neutral">Not submitted yet</span>
+        {% endif %}
+      </dd>
+    </dl>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2>{{ 'Edit your submission' if assignment.last_submitted_at else 'Your answer' }}</h2>
+  </div>
+  <div class="panel-body">
+    <form class="form form-wide" method="post">
+      <div class="field{{ ' has-error' if error }}">
+        <label for="content">Answer <span class="required">*</span></label>
+        <textarea id="content" name="content" rows="12">{{ content }}</textarea>
+        {% if error %}<p class="error-text">{{ error }}</p>
+        {% else %}<p class="hint">You can change your submission until the deadline, as long as it has not been graded.</p>{% endif %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">{{ 'Save changes' if assignment.last_submitted_at else 'Submit' }}</button>
+        <a class="btn btn-secondary" href="{{ url_for('course_detail', course_id=assignment.course_id) }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
