@@ -59,7 +59,7 @@
     <div class="table-wrap">
       <table class="table">
         <thead>
-          <tr><th>Assignment</th><th>Due</th><th class="num">Max points</th><th>Status</th></tr>
+          <tr><th>Assignment</th><th>Due</th><th class="num">Max points</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
           {% for a in assignments %}
@@ -75,6 +75,12 @@
               {% else %}
                 <span class="badge badge-neutral">Due {{ a.hours_left|time_left }}</span>
               {% endif %}
+            </td>
+            <td class="actions">
+              <a class="btn {{ 'btn-secondary' if a.submission_status == 'submitted' else 'btn-primary' }} btn-sm"
+                 href="{{ url_for('submit_assignment', assignment_id=a.assignment_id) }}">
+                {{ 'Edit submission' if a.submission_status == 'submitted' else 'Submit' }}
+              </a>
             </td>
           </tr>
           {% endfor %}

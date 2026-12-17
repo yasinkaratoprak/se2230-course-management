@@ -18,7 +18,7 @@ from flask import (Flask, abort, flash, redirect, render_template, request,
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 import db  # noqa: E402  (needs the environment loaded above)
-from auth import bp as auth_bp, login_required  # noqa: E402
+from auth import bp as auth_bp, login_required, student_required  # noqa: E402
 
 app = Flask(__name__)
 
@@ -222,6 +222,78 @@ def course_detail(course_id):
         return redirect(url_for("courses"))
     return render_template("course_detail.html", course=course,
                            is_teacher=is_teacher, **data)
+
+
+def _assignment_for_submit(cur, assignment_id):
+    """The assignment with its course and the student's current submission."""
+    cur.execute(
+        "SELECT a.assignment_id, a.title, a.description, a.due_date, a.max_points, "
+        "       a.published_at, a.due_date >= NOW() AND a.published_at <= NOW() AS is_open, "
+        "       c.course_id, c.course_code, c.course_name, "
+        "       e.student_id IS NOT NULL AS is_enrolled, "
+        "       s.content AS current_content, "
+        "       COALESCE(s.updated_at, s.submitted_at) AS last_submitted_at "
+        "FROM assignment a "
+        "JOIN course c ON c.course_id = a.course_id "
+        "LEFT JOIN enrollment e ON e.course_id = a.course_id AND e.student_id = %s "
+        "LEFT JOIN submission s ON s.assignment_id = a.assignment_id AND s.student_id = %s "
+        "WHERE a.assignment_id = %s",
+        (session["user_id"], session["user_id"], assignment_id),
+    )
+    return cur.fetchone()
+
+
+@app.route("/assignments/<int:assignment_id>/submit", methods=["GET", "POST"])
+@student_required
+def submit_assignment(assignment_id):
+    """Use case 2: submit or resubmit the text of an assignment.
+
+    sp_submit_assignment does the insert or update in its own transaction;
+    the triggers reject a student who is not enrolled (BR2), a submission
+    outside the submission window (BR3) and a change after grading (BR4).
+    Their messages are shown as flash errors.
+    """
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            assignment = _assignment_for_submit(cur, assignment_id)
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+
+    # Students only see assignments of their own courses. A POST for any
+    # other assignment still goes to the database, which refuses it (BR2).
+    if assignment is None or (request.method == "GET" and not assignment["is_enrolled"]):
+        abort(404)
+
+    content = assignment["current_content"] or ""
+    error = None
+    if request.method == "POST":
+        content = request.form.get("content", "")
+        try:
+            with conn.cursor() as cur:
+                cur.callproc("sp_submit_assignment",
+                             (session["user_id"], assignment_id, content))
+                result = cur.fetchone()
+                while cur.nextset():
+                    pass
+            conn.commit()
+            if result and result["action"] == "updated":
+                flash(f"Your submission for {assignment['title']} was updated.", "success")
+            else:
+                flash(f"{assignment['title']} submitted.", "success")
+            return redirect(url_for("course_detail", course_id=assignment["course_id"]))
+        except pymysql.MySQLError as err:
+            conn.rollback()
+            error = db.db_error_message(err)
+            flash(error, "error")
+            if not assignment["is_enrolled"]:
+                return redirect(url_for("courses"))
+
+    return render_template("submit.html", assignment=assignment,
+                           content=content, error=error)
 
 
 @app.route("/style-guide")
