@@ -48,8 +48,11 @@ root() {
 COUNTS="SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM assignment), (SELECT COUNT(*) FROM submission),
                (SELECT COUNT(*) FROM grade), (SELECT COUNT(*) FROM grade_audit),
                (SELECT COUNT(*) FROM poll), (SELECT COUNT(*) FROM poll_option),
-               (SELECT COUNT(*) FROM vote))"
-CLEANUP="DELETE au FROM grade_audit au JOIN grade g ON g.grade_id = au.grade_id
+               (SELECT COUNT(*) FROM vote), (SELECT COUNT(*) FROM discussion_thread),
+               (SELECT COUNT(*) FROM message))"
+CLEANUP="DELETE t FROM discussion_thread t JOIN grade g ON g.grade_id = t.grade_id
+           WHERE g.assignment_id = 9101;
+         DELETE au FROM grade_audit au JOIN grade g ON g.grade_id = au.grade_id
            WHERE g.assignment_id = 9101;
          DELETE FROM grade WHERE assignment_id = 9101;
          DELETE FROM assignment WHERE assignment_id = 9101;
@@ -125,6 +128,16 @@ check $S "$STUDENT_PW" 1142 'Cannot read submissions directly' \
     "SELECT COUNT(*) FROM submission"
 check $S "$STUDENT_PW" "has:Role test submission" 'Reads own work through sp_student_work' \
     "CALL sp_student_work(24, 4)"
+check $S "$STUDENT_PW" 1142 'Cannot read discussion threads directly' \
+    "SELECT COUNT(*) FROM discussion_thread"
+check $S "$STUDENT_PW" 1142 'Cannot write messages directly' \
+    "INSERT INTO message (thread_id, message_no, author_id, body) VALUES (5, 3, 25, 'x')"
+check $S "$STUDENT_PW" "has:Question about ER Diagram" 'Lists own threads through sp_student_threads' \
+    "CALL sp_student_threads(21)"
+check $S "$STUDENT_PW" "has:Question about ER Diagram" 'Reads own thread through sp_thread_view' \
+    "CALL sp_thread_view(1, 21)"
+check $S "$STUDENT_PW" empty "sp_thread_view shows nothing of another student's thread" \
+    "CALL sp_thread_view(5, 21)"
 check $S "$STUDENT_PW" OK   'Casts a vote in an open poll' \
     "INSERT INTO vote (student_id, poll_id, option_no) VALUES (24, 9101, 1)"
 check $S "$STUDENT_PW" 1142 'BR14: cannot change a vote' \
@@ -179,10 +192,33 @@ check $T "$TEACHER_PW" 1370 'Cannot submit for a student (sp_submit_assignment)'
     "CALL sp_submit_assignment(25, 9101, 'x')"
 check $T "$TEACHER_PW" 1370 'Cannot run the student routine sp_student_work' \
     "CALL sp_student_work(24, 4)"
+check $T "$TEACHER_PW" "has:Question about ER Diagram" 'Reads a thread of a course they teach (sp_thread_view)' \
+    "CALL sp_thread_view(5, 1)"
+check $T "$TEACHER_PW" 1142 'Cannot write messages directly (only sp_post_message)' \
+    "INSERT INTO message (thread_id, message_no, author_id, body) VALUES (5, 3, 1, 'x')"
+check $T "$TEACHER_PW" 1370 'Cannot open a thread for a student (sp_open_thread)' \
+    "CALL sp_open_thread(24, 1, 'x', 'question', 'x')"
 check $T "$TEACHER_PW" 1142 'Cannot create tables (no DDL)' \
     "CREATE TABLE role_test (id INT)"
 check $T "$TEACHER_PW" 1142 'Cannot drop tables (no DDL)' \
     "DROP TABLE vote"
+
+# ---------------------------------------------------------------------
+# Grade discussion on the role-test grade: student 24 asks, teacher 4
+# answers and resolves the thread.
+# ---------------------------------------------------------------------
+G=$(root "SELECT grade_id FROM grade WHERE assignment_id = 9101")
+check $S "$STUDENT_PW" OK   'Opens a thread on own grade (sp_open_thread)' \
+    "CALL sp_open_thread(24, ${G:-0}, 'Role test question', 'question', 'Why 9 and not 10?')"
+TH=$(root "SELECT thread_id FROM discussion_thread WHERE grade_id = ${G:-0}")
+check $T "$TEACHER_PW" OK   'Answers through sp_post_message' \
+    "CALL sp_post_message(${TH:-0}, 4, 'Part 2 was late.')"
+check $T "$TEACHER_PW" has:1,2 'Reads the messages; they are numbered 1 and 2' \
+    "SELECT GROUP_CONCAT(message_no ORDER BY message_no) FROM message WHERE thread_id = ${TH:-0}"
+check $T "$TEACHER_PW" OK   'Resolves the thread' \
+    "UPDATE discussion_thread SET status = 'resolved', resolved_at = NOW() WHERE thread_id = ${TH:-0}"
+check $S "$STUDENT_PW" 1644 'BR13: cannot write in the resolved thread' \
+    "CALL sp_post_message(${TH:-0}, 24, 'One more thing')"
 
 # ---------------------------------------------------------------------
 # Clean-up (root)

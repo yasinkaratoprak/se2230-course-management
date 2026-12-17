@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ thread.subject }}{% endblock %}
+{% block breadcrumb %}
+<a href="{{ url_for('discussions') }}">Discussions</a><span class="sep">/</span>
+<span aria-current="page">{{ thread.subject }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ thread.subject }}</h1>
+    <p class="subtitle">
+      <a href="{{ url_for('course_detail', course_id=thread.course_id) }}">{{ thread.course_code }}</a>
+      {{ thread.course_name }} · {{ thread.assignment_title }}
+    </p>
+  </div>
+  {% if thread.viewer_is_teacher %}
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('assignment_grades', assignment_id=thread.assignment_id) }}">Grades for this assignment</a>
+    {% if thread.status == 'open' %}
+    <form method="post" action="{{ url_for('resolve_thread', thread_id=thread.thread_id) }}">
+      <button type="submit" class="btn btn-primary">Mark as resolved</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-body">
+    <dl class="details">
+      {% if thread.viewer_is_teacher %}
+      <dt>Student</dt><dd>{{ thread.student_first_name }} {{ thread.student_last_name }} <span class="muted">({{ thread.student_no }})</span></dd>
+      {% endif %}
+      <dt>Type</dt><dd>{{ thread_types.get(thread.thread_type, thread.thread_type) }}</dd>
+      <dt>Grade</dt><dd>{{ '%g'|format(thread.score) }} / {{ '%g'|format(thread.max_points) }}</dd>
+      <dt>Teacher feedback</dt><dd>{{ thread.feedback or '–' }}</dd>
+      <dt>Status</dt>
+      <dd>
+        {% if thread.status == 'open' %}
+          <span class="badge badge-success">Open</span> since {{ thread.opened_at|datetime }}
+        {% else %}
+          <span class="badge badge-neutral">Resolved</span> {{ thread.resolved_at|datetime }}
+        {% endif %}
+      </dd>
+    </dl>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2>Messages</h2>
+    <span class="muted small">{{ messages|length }} message{{ '' if messages|length == 1 else 's' }}</span>
+  </div>
+  <ol class="message-list">
+    {% for m in messages %}
+    <li class="message{{ ' message-teacher' if m.author_type == 'T' }}"{% if loop.last %} id="latest"{% endif %}>
+      <div class="message-head">
+        <span class="message-author">{% if m.author_title %}{{ m.author_title }} {% endif %}{{ m.first_name }} {{ m.last_name }}</span>
+        <span class="role-tag">{{ 'Teacher' if m.author_type == 'T' else 'Student' }}</span>
+        <span class="message-time muted small">{{ m.sent_at|datetime }}</span>
+      </div>
+      <div class="message-body">{{ m.body }}</div>
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+
+{% if thread.status == 'open' %}
+<div class="panel">
+  <div class="panel-header"><h2>Reply</h2></div>
+  <div class="panel-body">
+    <form class="form form-wide" method="post" action="{{ url_for('post_message', thread_id=thread.thread_id) }}">
+      <div class="field{{ ' has-error' if error }}">
+        <label for="body">Message <span class="required">*</span></label>
+        <textarea id="body" name="body" rows="5">{{ body }}</textarea>
+        {% if error %}<p class="error-text">{{ error }}</p>{% endif %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Send</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% else %}
+<p class="muted">This thread is resolved, so no new messages can be added.
+{%- if not thread.viewer_is_teacher %} You can <a href="{{ url_for('open_thread', grade_id=thread.grade_id) }}">open a new thread about this grade</a>.{% endif %}</p>
+{% endif %}
+{% endblock %}
