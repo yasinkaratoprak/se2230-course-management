@@ -192,11 +192,12 @@ INSERT INTO assignment (assignment_id, course_id, published_by, title, descripti
 ( 6,  3,  3, 'Binary Search Tree',             'Implement insertion, deletion and in-order traversal.',               '2026-11-11 23:59:00',  20.00, '2026-10-28 09:00:00'),
 ( 7,  4,  4, 'Problem Set 1',                  'Counting, conditional probability and Bayes rule.',                   '2026-10-22 23:59:00',  10.00, '2026-10-08 09:00:00'),
 ( 8,  4,  4, 'Problem Set 2',                  'Discrete and continuous random variables.',                           '2026-11-12 23:59:00',  10.00, '2026-10-29 09:00:00'),
--- core courses, deadlines still ahead
-( 9,  1,  1, 'Normalization Report',           'Decompose the given table into BCNF and prove losslessness.',         '2026-12-14 23:59:00', 100.00, '2026-11-23 09:00:00'),
-(10,  2,  2, 'Design Document',                'Describe the system design with class and sequence diagrams.',        '2026-12-18 23:59:00', 100.00, '2026-11-24 09:00:00'),
+-- core courses, deadlines still ahead (9, 10 and 12 close in January 2027
+-- so that every core course has an open assignment on the demo day)
+( 9,  1,  1, 'Normalization Report',           'Decompose the given table into BCNF and prove losslessness.',         '2027-01-11 23:59:00', 100.00, '2026-11-23 09:00:00'),
+(10,  2,  2, 'Design Document',                'Describe the system design with class and sequence diagrams.',        '2027-01-12 23:59:00', 100.00, '2026-11-24 09:00:00'),
 (11,  3, 20, 'Graph Algorithms',               'Implement BFS, DFS and Dijkstra on the given graphs.',                '2026-12-21 23:59:00',  20.00, '2026-11-25 09:00:00'),
-(12,  4,  4, 'Problem Set 3',                  'Sampling distributions and confidence intervals.',                    '2026-12-10 23:59:00',  10.00, '2026-11-26 09:00:00'),
+(12,  4,  4, 'Problem Set 3',                  'Sampling distributions and confidence intervals.',                    '2027-01-13 23:59:00',  10.00, '2026-11-26 09:00:00'),
 -- electives (odd ids closed, even ids open)
 (13,  5,  5, 'Architecture Style Comparison',  'Compare two architecture styles for the given system.',                '2026-11-02 23:59:00', 100.00, '2026-10-12 09:00:00'),
 (14,  6,  6, 'Unit Test Suite',                'Write unit tests that reach 80% branch coverage.',                    '2026-12-15 23:59:00', 100.00, '2026-11-16 09:00:00'),
