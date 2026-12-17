@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}{{ course.course_code }}{% endblock %}
+{% block breadcrumb %}
+<a href="{{ url_for('courses') }}">Courses</a><span class="sep">/</span>
+<span aria-current="page">{{ course.course_code }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ course.course_code }} {{ course.course_name }}</h1>
+    <p class="subtitle">
+      {{ course.semester }} · {{ course.student_count }} student{{ 's' if course.student_count != 1 }}
+      {%- if teachers %} · {% for t in teachers %}{{ t.title }} {{ t.first_name }} {{ t.last_name }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
+    </p>
+  </div>
+</div>
+
+{# ------------------------------------------------------------------ #}
+{# Assignments                                                          #}
+{# ------------------------------------------------------------------ #}
+<div class="panel" id="assignments">
+  <div class="panel-header">
+    <h2>Assignments</h2>
+  </div>
+  {% if is_teacher %}
+    {% if assignments %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Assignment</th><th>Due</th><th class="num">Submitted</th><th class="num">Average</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for a in assignments %}
+          <tr>
+            <td><a href="/assignments/{{ a.assignment_id }}/grades">{{ a.assignment_title }}</a></td>
+            <td>{{ a.due_date|datetime }}</td>
+            <td class="num">{{ a.submitted }} / {{ a.enrolled_students }}</td>
+            <td class="num">{% if a.avg_percent is not none %}{{ a.avg_percent }}%{% else %}<span class="muted">–</span>{% endif %}</td>
+            <td>
+              {% if a.is_open %}<span class="badge badge-neutral">Open</span>
+              {% elif a.waiting_for_grade %}<span class="badge badge-warning">{{ a.waiting_for_grade }} to grade</span>
+              {% else %}<span class="badge badge-success">Graded</span>{% endif %}
+            </td>
+            <td class="actions"><a class="btn btn-secondary btn-sm" href="/assignments/{{ a.assignment_id }}/grades">Grades</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No assignments yet</p>
+      <p>Assignments published for this course will appear here.</p>
+    </div>
+    {% endif %}
+  {% else %}
+    {% if assignments %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Assignment</th><th>Due</th><th class="num">Max points</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for a in assignments %}
+          <tr>
+            <td>{{ a.assignment_title }}</td>
+            <td>{{ a.due_date|datetime }}</td>
+            <td class="num">{{ a.max_points|round(0)|int }}</td>
+            <td>
+              {% if a.submission_status == 'submitted' %}
+                <span class="badge badge-success">Submitted</span>
+              {% elif a.hours_left < 24 %}
+                <span class="badge badge-warning">Due {{ a.hours_left|time_left }}</span>
+              {% else %}
+                <span class="badge badge-neutral">Due {{ a.hours_left|time_left }}</span>
+              {% endif %}
+            </td>
+            <td class="actions">
+              <a class="btn {{ 'btn-secondary' if a.submission_status == 'submitted' else 'btn-primary' }} btn-sm"
+                 href="{{ url_for('submit_assignment', assignment_id=a.assignment_id) }}">
+                {{ 'Edit submission' if a.submission_status == 'submitted' else 'Submit' }}
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p class="empty-title">No open assignments</p>
+      <p>Assignments with an upcoming deadline will appear here.</p>
+    </div>
+    {% endif %}
+  {% endif %}
+</div>
+
+{# ------------------------------------------------------------------ #}
+{# Students (teachers only)                                             #}
+{# ------------------------------------------------------------------ #}
+{% if is_teacher %}
+<div class="panel" id="students">
+  <div class="panel-header">
+    <h2>Students</h2>
+  </div>
+  {% if students %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Student no</th><th>Name</th><th>Enrolled</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>{{ s.student_no }}</td>
+          <td>{{ s.first_name }} {{ s.last_name }}</td>
+          <td>{{ s.enrolled_at|datetime }}</td>
+          <td class="actions">
+            {# "Remove from course" (enrollment delete) is added here in Nisan's branch. #}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p class="empty-title">No students enrolled</p>
+    <p>Students who enroll in this course will appear here.</p>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ------------------------------------------------------------------ #}
+{# Polls: filled in Nisan's branch (poll list, voting, new poll).       #}
+{# ------------------------------------------------------------------ #}
+<div class="panel" id="polls">
+  <div class="panel-header">
+    <h2>Polls</h2>
+  </div>
+  <div class="empty-state">
+    <p class="empty-title">No polls to show</p>
+    <p>Polls for this course will appear here.</p>
+  </div>
+</div>
+{% endblock %}
