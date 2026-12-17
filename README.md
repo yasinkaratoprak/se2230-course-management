@@ -113,7 +113,7 @@ The web application is a small server-rendered Flask app with raw, parameterized
 | SQL injection demo: `' OR '1'='1` in the login form fails | [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Üzeyir Yasin Karatoprak | Done |
 | Shared page layout and stylesheet, style guide page at `/style-guide` | [app/templates/base.html](app/templates/base.html), [app/static/style.css](app/static/style.css), [app/templates/style_guide.html](app/templates/style_guide.html) | Üzeyir Yasin Karatoprak | Done |
 | Course list (`/courses`), course page (`/courses/<id>`) with assignments from `v_class_grades` / `v_upcoming_deadlines` and the student list, assignment submission through `sp_submit_assignment` (`/assignments/<id>/submit`) | [app/app.py](app/app.py), [app/templates/](app/templates/), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Yavuzalp Yavan | Done |
-| Poll creation transaction (COMMIT/ROLLBACK), grade editing, deleting an enrollment | `app/` | Nisan Coşkun | Planned |
+| Poll creation transaction (COMMIT/ROLLBACK), grade editing (`/assignments/<id>/grades` with `grade_audit`), student poll voting and deleting an enrollment | [app/app.py](app/app.py), [app/templates/](app/templates/), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Nisan Coşkun | Done |
 | Optional index bonus: `idx_submission_submitted_at` with EXPLAIN before (full scan of 288 rows) and after (range scan of 2 rows) | [sql/07_index.sql](sql/07_index.sql) | Yavuzalp Yavan | Done |
 | Final report (≤ 12 pages) and demo | `docs/report.pdf` | Team | Planned |
 

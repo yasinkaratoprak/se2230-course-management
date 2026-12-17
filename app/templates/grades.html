@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Grades · {{ assignment.title }}{% endblock %}
+{% block breadcrumb %}
+<a href="{{ url_for('courses') }}">Courses</a><span class="sep">/</span>
+<a href="{{ url_for('course_detail', course_id=assignment.course_id) }}">{{ assignment.course_code }}</a><span class="sep">/</span>
+<span aria-current="page">{{ assignment.title }} · Grades</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ assignment.title }} — Grades</h1>
+    <p class="subtitle">
+      {{ assignment.course_code }} {{ assignment.course_name }} · Due {{ assignment.due_date|datetime }} · Max points: {{ assignment.max_points|round(0)|int }}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-secondary" href="{{ url_for('course_detail', course_id=assignment.course_id) }}">Back to course</a>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-body">
+    <dl class="details">
+      <dt>Submitted</dt><dd>{{ assignment.submitted or 0 }}</dd>
+      <dt>Graded</dt><dd>{{ assignment.graded or 0 }}</dd>
+      <dt>Waiting for grade</dt><dd>{{ assignment.waiting_for_grade or 0 }}</dd>
+      <dt>Average</dt><dd>{% if assignment.avg_percent is not none %}{{ assignment.avg_percent }}%{% else %}<span class="muted">–</span>{% endif %}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="panel" id="submissions">
+  <div class="panel-header">
+    <h2>Submissions</h2>
+  </div>
+  {% if submissions %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>Student</th>
+          <th>Submission</th>
+          <th>Score (max {{ assignment.max_points|round(0)|int }})</th>
+          <th>Feedback</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in submissions %}
+        {% set is_row_err = (error_submission_no == s.submission_no) %}
+        <tr>
+          <td class="num">{{ s.submission_no }}</td>
+          <td>
+            <div>{{ s.first_name }} {{ s.last_name }}</div>
+            <div class="small muted">{{ s.student_no }}</div>
+          </td>
+          <td>
+            {% if s.content %}<div>{{ s.content }}</div>{% endif %}
+            {% if s.file_url %}<div class="small muted">{{ s.file_url }}</div>{% endif %}
+            <div class="small muted">{{ s.submitted_at|datetime }}</div>
+          </td>
+          <td>
+            <div class="field{{ ' has-error' if is_row_err }}">
+              <input type="number" step="any" name="score"
+                     form="grade-form-{{ s.submission_no }}"
+                     aria-label="Score for {{ s.first_name }} {{ s.last_name }}"
+                     value="{{ error_score if is_row_err else (s.score if s.score is not none else '') }}"
+                     placeholder="0–{{ assignment.max_points|round(0)|int }}">
+              {% if is_row_err and error_message %}
+              <p class="error-text">{{ error_message }}</p>
+              {% endif %}
+            </div>
+          </td>
+          <td>
+            <div class="field">
+              <input type="text" name="feedback"
+                     form="grade-form-{{ s.submission_no }}"
+                     aria-label="Feedback for {{ s.first_name }} {{ s.last_name }}"
+                     value="{{ error_feedback if is_row_err else (s.feedback or '') }}"
+                     placeholder="Optional feedback">
+            </div>
+          </td>
+          <td>
+            {% if s.grade_id is not none %}
+              <span class="badge badge-success">Graded</span>
+              <div class="small muted">{{ (s.updated_at or s.graded_at)|datetime }}</div>
+            {% else %}
+              <span class="badge badge-warning">Waiting</span>
+            {% endif %}
+          </td>
+          <td class="actions">
+            <form id="grade-form-{{ s.submission_no }}" method="post"
+                  action="{{ url_for('assignment_grades', assignment_id=assignment.assignment_id) }}">
+              <input type="hidden" name="submission_no" value="{{ s.submission_no }}">
+              <button type="submit" class="btn {{ 'btn-secondary' if s.grade_id is not none else 'btn-primary' }} btn-sm">
+                {{ 'Update' if s.grade_id is not none else 'Save' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p class="empty-title">No submissions yet</p>
+    <p>Student submissions for this assignment will appear here.</p>
+  </div>
+  {% endif %}
+</div>
+
+<div class="panel" id="audit">
+  <div class="panel-header">
+    <h2>Grade audit log</h2>
+  </div>
+  {% if audits %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>Student</th>
+          <th class="num">Old score</th>
+          <th class="num">New score</th>
+          <th>Old feedback</th>
+          <th>New feedback</th>
+          <th>Changed by</th>
+          <th>Changed at</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in audits %}
+        <tr>
+          <td class="num">{{ a.submission_no }}</td>
+          <td>{{ a.first_name }} {{ a.last_name }} <span class="small muted">({{ a.student_no }})</span></td>
+          <td class="num">{{ a.old_score }}</td>
+          <td class="num">{{ a.new_score }}</td>
+          <td>{{ a.old_feedback or '–' }}</td>
+          <td>{{ a.new_feedback or '–' }}</td>
+          <td class="small muted">{{ a.changed_by }}</td>
+          <td>{{ a.changed_at|datetime }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p class="empty-title">No grade updates logged yet</p>
+    <p>Updating an existing grade triggers <code>trg_grade_audit</code> and records the change here.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
