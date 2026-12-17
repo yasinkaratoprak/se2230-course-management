@@ -73,7 +73,7 @@ class Admin:
         self.base = base
         self.cleanup = cleanup
 
-    def run(self, sql=None, path=None, extra=(), check=True):
+    def run(self, sql=None, path=None, extra=(), check=True, label=None):
         cmd = self.base + ["--default-character-set=utf8mb4"] + list(extra)
         if path is not None:
             with open(path, "rb") as fh:
@@ -83,10 +83,11 @@ class Admin:
                                   capture_output=True)
         out = proc.stdout.decode("utf-8", "replace")
         err = proc.stderr.decode("utf-8", "replace")
-        log("$ {}\n{}{}\n".format(path or sql, out, err))
+        # label keeps statements that hold passwords out of setup.log
+        log("$ {}\n{}{}\n".format(label or path or sql, out, err))
         if check and proc.returncode != 0:
             fail("MySQL stopped while running {}:\n{}\nFull output: {}".format(
-                path or "a statement", err.strip(), LOG_FILE))
+                label or path or "a statement", err.strip(), LOG_FILE))
         return proc.returncode, out, err
 
     def close(self):
@@ -207,7 +208,7 @@ def rebuild_database(admin, env_values):
                 role_user, sql_string(password)))
     if statements:
         step("Matching the role users to the passwords in .env")
-        admin.run(";\n".join(statements) + ";")
+        admin.run(";\n".join(statements) + ";", label="ALTER USER (passwords from .env)")
 
 
 def venv_python():
