@@ -356,7 +356,9 @@ WHERE t.status = 'resolved'
 ORDER BY t.thread_id;
 
 -- ---------------------------------------------------------------------
--- 8. Polls: one per course, created by a teacher of the course.
+-- 8. Polls: one per course, created by a teacher of the course, and a
+--    second poll in SE 2230 (poll 21) that stays open until 15 Jan 2027,
+--    so a student can vote in the demo. Poll 21 has no votes yet.
 --    Polls closing after 2026-12-03 are still open.
 -- ---------------------------------------------------------------------
 
@@ -380,7 +382,8 @@ INSERT INTO poll (poll_id, course_id, created_by, question, created_at, closes_a
 (17, 17,  1, 'Which DBMS should the course use next year?',           '2025-12-01 10:00:00', '2025-12-08 23:59:00'),
 (18, 18,  2, 'Which modeling tool do you prefer?',                    '2025-10-20 10:00:00', '2025-10-27 23:59:00'),
 (19, 19,  3, 'Which topic was the hardest this semester?',            '2026-04-20 10:00:00', '2026-04-27 23:59:00'),
-(20, 20,  5, 'Should the case study be done in pairs?',               '2026-03-16 10:00:00', '2026-03-23 23:59:00');
+(20, 20,  5, 'Should the case study be done in pairs?',               '2026-03-16 10:00:00', '2026-03-23 23:59:00'),
+(21,  1,  1, 'Which topic should the final review session cover?',   '2026-12-15 10:00:00', '2027-01-15 23:59:00');
 
 INSERT INTO poll_option (poll_id, option_no, option_text) VALUES
 ( 1, 1, 'Normalization'),        ( 1, 2, 'SQL joins'),               ( 1, 3, 'ER modeling'),
@@ -402,10 +405,11 @@ INSERT INTO poll_option (poll_id, option_no, option_text) VALUES
 (17, 1, 'MySQL'),                (17, 2, 'PostgreSQL'),              (17, 3, 'SQLite'),
 (18, 1, 'draw.io'),              (18, 2, 'StarUML'),                 (18, 3, 'Visual Paradigm'),
 (19, 1, 'Trees'),                (19, 2, 'Graphs'),                  (19, 3, 'Hashing'),
-(20, 1, 'Yes, in pairs'),        (20, 2, 'No, individually'),        (20, 3, 'Groups of three');
+(20, 1, 'Yes, in pairs'),        (20, 2, 'No, individually'),        (20, 3, 'Groups of three'),
+(21, 1, 'Transactions'),         (21, 2, 'Indexes and EXPLAIN'),     (21, 3, 'Triggers and procedures');
 
 -- Votes: enrolled students vote once per poll within 1-47 hours after the
--- poll opens. Every fourth student does not vote.
+-- poll opens. Every fourth student does not vote. Poll 21 gets no votes.
 INSERT INTO vote (student_id, poll_id, option_no, voted_at)
 SELECT e.student_id,
        p.poll_id,
@@ -414,6 +418,7 @@ SELECT e.student_id,
 FROM enrollment e
 JOIN poll p ON p.course_id = e.course_id
 WHERE e.student_id MOD 4 <> 0
+  AND p.poll_id <> 21
 ORDER BY p.poll_id, e.student_id;
 
 -- =====================================================================
