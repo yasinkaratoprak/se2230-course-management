@@ -115,9 +115,10 @@ The web application is a small server-rendered Flask app with raw, parameterized
 | Course list (`/courses`), course page (`/courses/<id>`) with assignments from `v_class_grades` / `v_upcoming_deadlines` and the student list, assignment submission through `sp_submit_assignment` (`/assignments/<id>/submit`) | [app/app.py](app/app.py), [app/templates/](app/templates/), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Yavuzalp Yavan | Done |
 | Poll creation transaction (COMMIT/ROLLBACK), grade editing (`/assignments/<id>/grades` with `grade_audit`), student poll voting and deleting an enrollment | [app/app.py](app/app.py), [app/templates/](app/templates/), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Nisan Coşkun | Done |
 | Optional index bonus: `idx_submission_submitted_at` with EXPLAIN before (full scan of 288 rows) and after (range scan of 2 rows) | [sql/07_index.sql](sql/07_index.sql) | Yavuzalp Yavan | Done |
+| Student privacy: `student_role` has no SELECT on `submission` or `grade`, because one `student_user` serves every student; the signed-in student's own submissions, grades and feedback come from the definer procedure `sp_student_work` | [sql/04_objects.sql](sql/04_objects.sql), [sql/05_roles.sql](sql/05_roles.sql), [sql/tests/](sql/tests/) | Üzeyir Yasin Karatoprak | Done |
 | Final report (≤ 12 pages) and demo | `docs/report.pdf` | Team | Planned |
 
-`sp_login` adds one check to `tests/04_objects_test.sql` (56 in total) and four to `tests/05_roles_test.sh` (36 in total). On a clean MySQL 8.0.46 server, `01` → `05` run without errors and both test files pass all of their checks.
+`sp_login` adds one check to `tests/04_objects_test.sql` and four to `tests/05_roles_test.sh`; `sp_student_work` adds two and four (58 and 40 in total). On a clean MySQL 8.0.46 server, `01` → `05` run without errors and both test files pass all of their checks.
 
 AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG.md](docs/AI_USAGE_LOG.md).
 
