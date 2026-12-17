@@ -18,6 +18,7 @@
 --                           sp_student_work(p_student_id, p_course_id)  (Phase 4, own grades)
 --                           sp_open_thread, sp_post_message, sp_thread_view,
 --                           sp_student_threads  (Phase 4, grade discussions)
+--                           sp_create_course(p_teacher_id, ...)  (Phase 4, BR12)
 --   5. Triggers             business rules BR2-BR9 and BR13 from
 --                           docs/relational_schema.md section 4, and the
 --                           grade audit log
@@ -571,6 +572,53 @@ BEGIN
     GROUP BY t.thread_id, t.subject, t.thread_type, t.status, t.opened_at, t.resolved_at,
              a.assignment_id, a.title, c.course_id, c.course_code, c.course_name
     ORDER BY t.status = 'resolved', last_message_at DESC, t.thread_id DESC;
+END //
+DELIMITER ;
+
+-- 4h. A teacher creates a course offering. BR12 (every course has a
+--     teacher): the course row and the creator's teaches row are stored in
+--     one transaction, so a course without a teacher is never committed.
+--     teacher_role has no INSERT on course or teaches (05_roles.sql), so
+--     this is the only way to add a course or a teacher to one.
+DROP PROCEDURE IF EXISTS sp_create_course;
+
+DELIMITER //
+CREATE PROCEDURE sp_create_course(
+    IN p_teacher_id   INT UNSIGNED,
+    IN p_course_code  VARCHAR(10),
+    IN p_course_name  VARCHAR(100),
+    IN p_semester     VARCHAR(20)
+)
+SQL SECURITY DEFINER
+COMMENT 'Create a course and make the creator its teacher (BR12, one transaction)'
+BEGIN
+    DECLARE v_course_id INT UNSIGNED;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF NOT EXISTS (SELECT 1 FROM teacher WHERE user_id = p_teacher_id) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'BR12: only a teacher can create a course';
+    END IF;
+
+    START TRANSACTION;
+
+    -- uq_course_offering rejects a second offering of the same code in
+    -- the same semester; the CHECK constraints check code and semester.
+    INSERT INTO course (course_code, course_name, semester)
+    VALUES (UPPER(TRIM(p_course_code)), TRIM(p_course_name), TRIM(p_semester));
+    SET v_course_id = LAST_INSERT_ID();
+
+    INSERT INTO teaches (teacher_id, course_id)
+    VALUES (p_teacher_id, v_course_id);
+
+    COMMIT;
+
+    SELECT v_course_id AS course_id;
 END //
 DELIMITER ;
 
