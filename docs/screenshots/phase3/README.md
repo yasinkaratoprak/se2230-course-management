@@ -38,7 +38,7 @@ Captured on a clean MySQL 8.0.46 server after `01` → `02`, on 10 December 2026
 | [q03_join_open_threads.png](q03_join_open_threads.png) | Q3, multi-table join | Messages in open grade discussions with author and role |
 | [q04_outer_join_homework_status.png](q04_outer_join_homework_status.png) | Q4, outer join | SQL Queries Homework status of every enrolled student, NULL for no submission or no grade |
 | [q05_outer_join_polls_per_teacher.png](q05_outer_join_polls_per_teacher.png) | Q5, outer join | Polls created per teacher, 0 for teachers with none |
-| [q06_upcoming_deadlines.png](q06_upcoming_deadlines.png) | Q6, free choice | Upcoming unsubmitted assignments of student 20230001 |
+| [q06_upcoming_deadlines.png](q06_upcoming_deadlines.png) | Q6, free choice | Upcoming unsubmitted assignments of student 20230001 (re-rendered on 17 December 2026 after assignments 9, 10 and 12 moved to January 2027) |
 | [q07_window_rank.png](q07_window_rank.png) | Q7, free choice | Top ten students of SE 2230 ranked with `RANK() OVER` |
 | [q08_having_low_averages.png](q08_having_low_averages.png) | Q8, GROUP BY with HAVING | Assignments with 3+ grades and an average below 77 % |
 | [q09_having_enrollment.png](q09_having_enrollment.png) | Q9, GROUP BY with HAVING | Course offerings with at least 10 students |
