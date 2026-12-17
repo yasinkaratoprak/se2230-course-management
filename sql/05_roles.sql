@@ -109,8 +109,12 @@ GRANT EXECUTE ON PROCEDURE se2230_course_management.sp_login TO 'teacher_role';
 -- 4. Create users, assign roles and set default roles
 -- ---------------------------------------------------------------------
 
-CREATE USER 'student_user'@'localhost' IDENTIFIED BY 'StudentPass!2026';
-CREATE USER 'teacher_user'@'localhost' IDENTIFIED BY 'TeacherPass!2026';
+-- The two passwords below are placeholders for a local test server, the
+-- same ones as in .env.example. Each person can set their own after this
+-- script (ALTER USER ... IDENTIFIED BY '<new password>') and must then put
+-- the same values in .env as STUDENT_DB_PASSWORD and TEACHER_DB_PASSWORD.
+CREATE USER 'student_user'@'localhost' IDENTIFIED BY 'change_me_student';
+CREATE USER 'teacher_user'@'localhost' IDENTIFIED BY 'change_me_teacher';
 
 GRANT 'student_role' TO 'student_user'@'localhost';
 GRANT 'teacher_role' TO 'teacher_user'@'localhost';

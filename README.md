@@ -193,6 +193,13 @@ mysql -u root -p < sql/06_normalization_case_study.sql
 mysql -u root -p --table < sql/07_index.sql
 ```
 
+`05_roles.sql` creates `student_user` and `teacher_user` with the placeholder passwords `change_me_student` and `change_me_teacher`, the same ones as in `.env.example`. They are enough for a local test server. To use your own, change them after running `05_roles.sql` and put the same values in `.env`:
+
+```sql
+ALTER USER 'student_user'@'localhost' IDENTIFIED BY '<student password>';
+ALTER USER 'teacher_user'@'localhost' IDENTIFIED BY '<teacher password>';
+```
+
 `07_index.sql` is the optional index bonus. It prints the EXPLAIN plan of the same query before and after the index is created, and it can be run again.
 
 Optional check of the views, procedure, function and triggers. It prints the sample results and a PASS/FAIL line per test, and removes all test data at the end:
@@ -201,11 +208,13 @@ Optional check of the views, procedure, function and triggers. It prints the sam
 mysql -u root -p --table < sql/tests/04_objects_test.sql
 ```
 
-Optional check of the roles. It logs in as `student_user` and `teacher_user` (passwords in `05_roles.sql`), runs allowed and denied statements, and removes its test data at the end. Run it on the database host, because the users are defined for `localhost`:
+Optional check of the roles. It logs in as `student_user` and `teacher_user`, runs allowed and denied statements, and removes its test data at the end. Run it on the database host, because the users are defined for `localhost`:
 
 ```bash
 MYSQL_ROOT_PASSWORD='<root password>' bash sql/tests/05_roles_test.sh
 ```
+
+If you changed the two passwords with `ALTER USER`, pass them as well: `STUDENT_DB_PASSWORD='...' TEACHER_DB_PASSWORD='...' MYSQL_ROOT_PASSWORD='...' bash sql/tests/05_roles_test.sh`.
 
 In MySQL Workbench, the same check can be done by opening a connection with each user and running the statements shown in `docs/screenshots/phase3/13_roles_student_login.png` and `14_roles_teacher_login.png`.
 
@@ -224,7 +233,7 @@ pip install -r app/requirements.txt
 cp .env.example .env               # Windows: copy .env.example .env
 ```
 
-Open `.env` and fill in the passwords of `student_user` and `teacher_user` from `05_roles.sql` and a random `FLASK_SECRET_KEY` (`python -c "import secrets; print(secrets.token_hex(32))"`). The app reads `.env` from the repository root. Then start it:
+Open `.env`, keep the two database passwords (or replace them with your own if you changed them with `ALTER USER`) and set a random `FLASK_SECRET_KEY` (`python -c "import secrets; print(secrets.token_hex(32))"`). The app reads `.env` from the repository root. Then start it:
 
 ```bash
 cd app
