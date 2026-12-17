@@ -117,7 +117,11 @@
           <td>{{ s.first_name }} {{ s.last_name }}</td>
           <td>{{ s.enrolled_at|datetime }}</td>
           <td class="actions">
-            {# "Remove from course" (enrollment delete) is added here in Nisan's branch. #}
+            <form method="post"
+                  action="{{ url_for('remove_student', course_id=course.course_id, student_id=s.user_id) }}"
+                  onsubmit="return confirm({{ ('Remove ' ~ s.first_name ~ ' ' ~ s.last_name ~ ' from ' ~ course.course_code ~ '?')|tojson|forceescape }});">
+              <button type="submit" class="btn btn-danger btn-sm">Remove from course</button>
+            </form>
           </td>
         </tr>
         {% endfor %}
@@ -134,15 +138,127 @@
 {% endif %}
 
 {# ------------------------------------------------------------------ #}
-{# Polls: filled in Nisan's branch (poll list, voting, new poll).       #}
+{# Polls (teacher: create + results; student: vote + results)         #}
 {# ------------------------------------------------------------------ #}
 <div class="panel" id="polls">
   <div class="panel-header">
     <h2>Polls</h2>
   </div>
+
+  {% if is_teacher %}
+  <div class="panel-body">
+    <h3>New poll</h3>
+    <form class="form" method="post" action="{{ url_for('create_poll', course_id=course.course_id) }}">
+      <div class="field">
+        <label for="poll-question">Question <span class="required">*</span></label>
+        <input type="text" id="poll-question" name="question" value="{{ poll_form.question }}"
+               placeholder="e.g. Which topic should the review session cover?">
+      </div>
+      <div class="field">
+        <label for="poll-closes-at">Closes at <span class="required">*</span></label>
+        <input type="datetime-local" id="poll-closes-at" name="closes_at" value="{{ poll_form.closes_at }}">
+      </div>
+      <div class="field{{ ' has-error' if poll_error }}">
+        <label>Options <span class="required">*</span></label>
+        <div class="field-row">
+          {% for opt_val in poll_form.options %}
+          <div class="field">
+            <input type="text" name="options" value="{{ opt_val }}"
+                   aria-label="Option {{ loop.index }}"
+                   placeholder="Option {{ loop.index }}{{ ' (required)' if loop.index <= 2 else ' (optional)' }}">
+          </div>
+          {% endfor %}
+        </div>
+        {% if poll_error %}
+        <p class="error-text">{{ poll_error }}</p>
+        {% else %}
+        <p class="hint">At least two options are required (BR10). Fewer than two rolls back the transaction.</p>
+        {% endif %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Create poll</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if polls %}
+    {% for p in polls %}
+    <div class="panel-body">
+      <div class="page-header">
+        <div>
+          <h3>{{ p.question }}</h3>
+          <p class="subtitle">
+            Closes {{ p.closes_at|datetime }} · {{ p.total_votes }} vote{{ 's' if p.total_votes != 1 }}
+            {% if p.poll_status == 'open' %}
+              <span class="badge badge-success">Open</span>
+            {% else %}
+              <span class="badge badge-neutral">Closed</span>
+            {% endif %}
+            {% if not is_teacher and p.user_option_no is not none %}
+              <span class="badge badge-success">Voted</span>
+            {% endif %}
+          </p>
+        </div>
+      </div>
+
+      {% if not is_teacher and p.poll_status == 'open' and p.user_option_no is none %}
+      <form method="post" action="{{ url_for('vote_poll', poll_id=p.poll_id) }}">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Option</th><th class="num">Votes</th><th class="num">Share</th></tr>
+            </thead>
+            <tbody>
+              {% for opt in p.options %}
+              <tr>
+                <td>
+                  <label>
+                    <input type="radio" name="option_no" value="{{ opt.option_no }}">
+                    {{ opt.option_text }}
+                  </label>
+                </td>
+                <td class="num">{{ opt.vote_count }}</td>
+                <td class="num">{{ opt.vote_percent if opt.vote_percent is not none else 0 }}%</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm">Vote</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Option</th><th class="num">Votes</th><th class="num">Share</th></tr>
+          </thead>
+          <tbody>
+            {% for opt in p.options %}
+            <tr>
+              <td>
+                {{ opt.option_text }}
+                {% if not is_teacher and p.user_option_no == opt.option_no %}
+                  <span class="badge badge-success">Your vote</span>
+                {% endif %}
+              </td>
+              <td class="num">{{ opt.vote_count }}</td>
+              <td class="num">{{ opt.vote_percent if opt.vote_percent is not none else 0 }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
   <div class="empty-state">
-    <p class="empty-title">No polls to show</p>
+    <p class="empty-title">No polls yet</p>
     <p>Polls for this course will appear here.</p>
   </div>
+  {% endif %}
 </div>
 {% endblock %}
