@@ -119,7 +119,7 @@
           <td class="actions">
             <form method="post"
                   action="{{ url_for('remove_student', course_id=course.course_id, student_id=s.user_id) }}"
-                  onsubmit="return confirm('Remove {{ s.first_name }} {{ s.last_name }} from {{ course.course_code }}?');">
+                  onsubmit="return confirm({{ ('Remove ' ~ s.first_name ~ ' ' ~ s.last_name ~ ' from ' ~ course.course_code ~ '?')|tojson|forceescape }});">
               <button type="submit" class="btn btn-danger btn-sm">Remove from course</button>
             </form>
           </td>
