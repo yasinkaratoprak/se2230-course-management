@@ -49,14 +49,18 @@ COUNTS="SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM assignment), (SELECT COUNT(*
                (SELECT COUNT(*) FROM grade), (SELECT COUNT(*) FROM grade_audit),
                (SELECT COUNT(*) FROM poll), (SELECT COUNT(*) FROM poll_option),
                (SELECT COUNT(*) FROM vote), (SELECT COUNT(*) FROM discussion_thread),
-               (SELECT COUNT(*) FROM message))"
+               (SELECT COUNT(*) FROM message), (SELECT COUNT(*) FROM course),
+               (SELECT COUNT(*) FROM teaches), (SELECT COUNT(*) FROM enrollment))"
 CLEANUP="DELETE t FROM discussion_thread t JOIN grade g ON g.grade_id = t.grade_id
            WHERE g.assignment_id = 9101;
          DELETE au FROM grade_audit au JOIN grade g ON g.grade_id = au.grade_id
            WHERE g.assignment_id = 9101;
          DELETE FROM grade WHERE assignment_id = 9101;
          DELETE FROM assignment WHERE assignment_id = 9101;
-         DELETE FROM poll WHERE poll_id = 9101;"
+         DELETE FROM poll WHERE poll_id = 9101;
+         DELETE a FROM assignment a JOIN course c ON c.course_id = a.course_id
+           WHERE c.course_code = 'ZZ 9101';
+         DELETE FROM course WHERE course_code = 'ZZ 9101';"
 
 # ---------------------------------------------------------------------
 # Fixtures (root): course 4 is MATH 2050, taught by teacher 4; student 24
@@ -138,6 +142,10 @@ check $S "$STUDENT_PW" "has:Question about ER Diagram" 'Reads own thread through
     "CALL sp_thread_view(1, 21)"
 check $S "$STUDENT_PW" empty "sp_thread_view shows nothing of another student's thread" \
     "CALL sp_thread_view(5, 21)"
+check $S "$STUDENT_PW" 1370 'Cannot create a course (sp_create_course)' \
+    "CALL sp_create_course(24, 'ZZ 9101', 'x', '2026-2027 Spring')"
+check $S "$STUDENT_PW" 1142 'Cannot enroll in a course directly' \
+    "INSERT INTO enrollment (student_id, course_id) VALUES (24, 16)"
 check $S "$STUDENT_PW" OK   'Casts a vote in an open poll' \
     "INSERT INTO vote (student_id, poll_id, option_no) VALUES (24, 9101, 1)"
 check $S "$STUDENT_PW" 1142 'BR14: cannot change a vote' \
@@ -198,6 +206,18 @@ check $T "$TEACHER_PW" 1142 'Cannot write messages directly (only sp_post_messag
     "INSERT INTO message (thread_id, message_no, author_id, body) VALUES (5, 3, 1, 'x')"
 check $T "$TEACHER_PW" 1370 'Cannot open a thread for a student (sp_open_thread)' \
     "CALL sp_open_thread(24, 1, 'x', 'question', 'x')"
+check $T "$TEACHER_PW" 1142 'Cannot insert a course directly (only sp_create_course)' \
+    "INSERT INTO course (course_code, course_name, semester) VALUES ('ZZ 9102', 'x', '2026-2027 Spring')"
+check $T "$TEACHER_PW" 1142 "Cannot add themselves to another teacher's course" \
+    "INSERT INTO teaches (teacher_id, course_id) VALUES (4, 1)"
+check $T "$TEACHER_PW" OK   'Creates a course with sp_create_course (BR12)' \
+    "CALL sp_create_course(4, 'ZZ 9101', 'Role Test Course', '2026-2027 Spring')"
+check $T "$TEACHER_PW" OK   'Enrolls a student in it' \
+    "INSERT INTO enrollment (student_id, course_id) SELECT 24, course_id FROM course WHERE course_code = 'ZZ 9101'"
+check $T "$TEACHER_PW" OK   'Publishes an assignment in it' \
+    "INSERT INTO assignment (course_id, published_by, title, due_date, max_points) SELECT course_id, 4, 'Role test homework', NOW() + INTERVAL 7 DAY, 10 FROM course WHERE course_code = 'ZZ 9101'"
+check $T "$TEACHER_PW" 1452 'Cannot publish in a course they do not teach (fk_assignment_teaches)' \
+    "INSERT INTO assignment (course_id, published_by, title, due_date, max_points) VALUES (1, 4, 'x', NOW() + INTERVAL 7 DAY, 10)"
 check $T "$TEACHER_PW" 1142 'Cannot create tables (no DDL)' \
     "CREATE TABLE role_test (id INT)"
 check $T "$TEACHER_PW" 1142 'Cannot drop tables (no DDL)' \
