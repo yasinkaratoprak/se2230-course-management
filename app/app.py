@@ -46,6 +46,7 @@ app.register_blueprint(auth_bp)
 #   roles  'S' and/or 'T': who sees the entry
 NAV_ITEMS = [
     {"label": "Courses", "path": "/courses", "roles": ("S", "T")},
+    {"label": "My grades", "path": "/my-grades", "roles": ("S",)},
 ]
 
 ROLE_NAMES = {"S": "Student", "T": "Teacher"}
@@ -393,6 +394,50 @@ def submit_assignment(assignment_id):
 
     return render_template("submit.html", assignment=assignment,
                            content=content, error=error)
+
+
+@app.route("/my-grades")
+@student_required
+def my_grades():
+    """Use case 6 (student side): the student's own grades and feedback.
+
+    Every published assignment of the student's courses with the student's
+    submission, score, feedback and grade discussions, grouped by course.
+    The rows come from sp_student_work, because student_role cannot read
+    submission or grade directly. ?course=<id> shows one course.
+    """
+    course_filter = request.args.get("course", type=int)
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            rows = _student_work(cur, course_filter)
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+    if course_filter is not None and not rows:
+        abort(404)
+
+    courses_by_id = {}
+    for row in rows:
+        course = courses_by_id.setdefault(row["course_id"], {
+            "course_id": row["course_id"],
+            "course_code": row["course_code"],
+            "course_name": row["course_name"],
+            "semester": row["semester"],
+            "assignments": [],
+        })
+        course["assignments"].append(row)
+    for course in courses_by_id.values():
+        graded = [a for a in course["assignments"] if a["grade_id"] is not None]
+        course["graded"] = len(graded)
+        course["submitted"] = sum(1 for a in course["assignments"] if a["submission_no"] is not None)
+        course["average_percent"] = (
+            round(sum(a["score_percent"] for a in graded) / len(graded), 1) if graded else None
+        )
+    return render_template("my_grades.html", courses=list(courses_by_id.values()),
+                           one_course=course_filter is not None)
 
 
 # ---------------------------------------------------------------------
