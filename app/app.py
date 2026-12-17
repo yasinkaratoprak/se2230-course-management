@@ -299,23 +299,47 @@ def course_detail(course_id):
     )
 
 
+def _student_work(cur, course_id=None):
+    """The signed-in student's own work from sp_student_work.
+
+    student_role cannot read submission or grade directly (05_roles.sql),
+    so the student's submissions, grades and feedback come from this
+    definer procedure, which returns only the rows of the given student.
+    One row per published assignment of the student's courses
+    (course_id=None: every course).
+    """
+    cur.callproc("sp_student_work", (session["user_id"], course_id))
+    rows = cur.fetchall()
+    while cur.nextset():   # read the procedure's final status result
+        pass
+    return rows
+
+
 def _assignment_for_submit(cur, assignment_id):
     """The assignment with its course and the student's current submission."""
     cur.execute(
         "SELECT a.assignment_id, a.title, a.description, a.due_date, a.max_points, "
         "       a.published_at, a.due_date >= NOW() AND a.published_at <= NOW() AS is_open, "
         "       c.course_id, c.course_code, c.course_name, "
-        "       e.student_id IS NOT NULL AS is_enrolled, "
-        "       s.content AS current_content, "
-        "       COALESCE(s.updated_at, s.submitted_at) AS last_submitted_at "
+        "       e.student_id IS NOT NULL AS is_enrolled "
         "FROM assignment a "
         "JOIN course c ON c.course_id = a.course_id "
         "LEFT JOIN enrollment e ON e.course_id = a.course_id AND e.student_id = %s "
-        "LEFT JOIN submission s ON s.assignment_id = a.assignment_id AND s.student_id = %s "
         "WHERE a.assignment_id = %s",
-        (session["user_id"], session["user_id"], assignment_id),
+        (session["user_id"], assignment_id),
     )
-    return cur.fetchone()
+    assignment = cur.fetchone()
+    if assignment is None:
+        return None
+    mine = {}
+    if assignment["is_enrolled"]:
+        for row in _student_work(cur, assignment["course_id"]):
+            if row["assignment_id"] == assignment_id:
+                mine = row
+                break
+    assignment["current_content"] = mine.get("content")
+    assignment["last_submitted_at"] = mine.get("last_submitted_at")
+    return assignment
 
 
 @app.route("/assignments/<int:assignment_id>/submit", methods=["GET", "POST"])
