@@ -19,7 +19,7 @@ The repository is public, so it can be cloned without an account. To contribute,
 
 Open the [ER diagram](docs/er_diagram.png) and the [use-case diagram](docs/use_case_diagram.png) directly from your clone. Both editable draw.io files are in the same directory.
 
-The [ER assumptions](docs/assumptions.md) document the rules that supplement the diagram, and the [Phase 1 proposal](docs/proposal.pdf) is in `docs/`. The Phase 2 [relational schema](docs/relational_schema.md) explains how the ER diagram maps to `sql/01_schema.sql`, with a [schema diagram](docs/relational_schema.png). The Phase 4 web application is being built in `app/`, and the final report will be added at the end of Phase 4. Check the current files and branch history as development progresses.
+The [ER assumptions](docs/assumptions.md) document the rules that supplement the diagram, and the [Phase 1 proposal](docs/proposal.pdf) is in `docs/`. The Phase 2 [relational schema](docs/relational_schema.md) explains how the ER diagram maps to `sql/01_schema.sql`, with a [schema diagram](docs/relational_schema.png). The Phase 4 web application is in `app/` (see Setup & How to Run), with page screenshots in [docs/screenshots/phase4/](docs/screenshots/phase4/README.md). The final report will be added as `docs/report.pdf`.
 
 ## Working With AI Coding Agents
 
@@ -62,7 +62,7 @@ The project context travels with the repository. Agent-specific global plugins a
 | 1. Requirements and ER design | 28 November 2026 | Done |
 | 2. Relational schema and normalization | 5 December 2026 | Done |
 | 3. SQL layer | 12 December 2026 | Done |
-| 4. Application, report and demo | 19 December 2026 | In progress |
+| 4. Application, report and demo | 19 December 2026 | Application done; report and demo to come |
 
 ### Phase 1: Requirements and ER design
 
@@ -95,12 +95,12 @@ Running `01_schema.sql` → `02_data.sql` → `06_normalization_case_study.sql` 
 | 15 numbered queries, each with a one-line description: 3 multi-table joins, 2 outer joins, 2 GROUP BY with HAVING, 2 nested or correlated subqueries, NOT EXISTS, UNION, a CTE and 3 free-choice queries (window ranking, upcoming deadlines, ungraded work) | [sql/03_queries.sql](sql/03_queries.sql), screenshots `q01`–`q15` in [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Yavuzalp Yavan |
 | Views, stored procedure, function and triggers: 4 views (`v_public_user` hides email and password_hash), `sp_submit_assignment`, `fn_course_average`, 9 triggers enforcing BR2–BR9 and BR13 (business-rule trigger: BR5 score ≤ max_points), `trg_grade_audit` writing `grade_audit` | [sql/04_objects.sql](sql/04_objects.sql) | Üzeyir Yasin Karatoprak |
 | Result screenshots of every view, the procedure, the function and the triggers, for the report | [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Üzeyir Yasin Karatoprak |
-| Tests for the SQL objects: sample results for the report and 55 PASS/FAIL checks with valid and invalid writes, self-cleaning | [sql/tests/04_objects_test.sql](sql/tests/04_objects_test.sql) | Üzeyir Yasin Karatoprak |
+| Tests for the SQL objects: sample results for the report and PASS/FAIL checks with valid and invalid writes, self-cleaning (55 in Phase 3, 81 with the Phase 4 procedures) | [sql/tests/04_objects_test.sql](sql/tests/04_objects_test.sql) | Üzeyir Yasin Karatoprak |
 | Two least-privilege roles with GRANT statements: `student_role` (reads through views, submits only through `sp_submit_assignment`, votes without UPDATE/DELETE on `vote` for BR14) and `teacher_role` (grades, polls, `grade_audit` read-only, no DELETE on grades); test users `student_user` and `teacher_user` | [sql/05_roles.sql](sql/05_roles.sql) | Nisan Coşkun |
 | Relational algebra for Q1 (multi-table join), Q9 (grouping with HAVING) and Q12 (NOT EXISTS as set difference) | [docs/relational_algebra.md](docs/relational_algebra.md) | Nisan Coşkun |
-| Role test: logs in as `student_user` and `teacher_user` and checks 31 allowed and denied statements, self-cleaning; login screenshots `12`–`15` | [sql/tests/05_roles_test.sh](sql/tests/05_roles_test.sh), [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Üzeyir Yasin Karatoprak |
+| Role test: logs in as `student_user` and `teacher_user` and checks allowed and denied statements, self-cleaning (32 checks in Phase 3, 61 with Phase 4); login screenshots `12`–`15` | [sql/tests/05_roles_test.sh](sql/tests/05_roles_test.sh), [docs/screenshots/phase3/](docs/screenshots/phase3/README.md) | Üzeyir Yasin Karatoprak |
 
-On a clean MySQL 8.0.46 server, `03_queries.sql` runs after `01` → `02` and every query returns a non-empty result. Running `01` → `02` → `04` → `tests/04_objects_test.sql` passes all 55 checks and leaves the row counts unchanged. `04_objects.sql` can be run again on the same database. After `05_roles.sql`, `tests/05_roles_test.sh` passes all 32 checks, and `06_normalization_case_study.sql` still runs without errors.
+On a clean MySQL 8.0.46 server, `03_queries.sql` runs after `01` → `02` and every query returns a non-empty result. Running `01` → `02` → `04` → `tests/04_objects_test.sql` passed all 55 checks at the end of Phase 3 and leaves the row counts unchanged. `04_objects.sql` can be run again on the same database. After `05_roles.sql`, `tests/05_roles_test.sh` passed all 32 checks, and `06_normalization_case_study.sql` still runs without errors. The current totals, with the Phase 4 procedures, are in the Phase 4 section below.
 
 ### Phase 4: Application, report and demo
 
@@ -179,8 +179,6 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 - MySQL Workbench
 - Python 3.10 or newer for the web application
 
-Scripts marked as planned in the repository structure are added later in Phase 4.
-
 **Database**
 
 `sql/01_schema.sql` drops and recreates the database `se2230_course_management` (utf8mb4), so it always starts from a clean state. Run the scripts in numeric order with a MySQL account that can create databases.
@@ -250,6 +248,8 @@ Open http://127.0.0.1:5000 and sign in with one of the sample accounts from `02_
 |------|----------------|----------|
 | Teacher | `ayse.demir@uni.example.edu` | `sample-user-01` |
 | Student | `ahmet.yilmaz@stu.example.edu` | `sample-user-21` |
+
+On a clean database, Ahmet Yılmaz can submit and vote in SE 2230: the assignment Normalization Report (due 11 January 2027) is open and not submitted, and the poll “Which topic should the final review session cover?” (closes 15 January 2027) is open with no votes yet.
 
 These are sample-data passwords only. A teacher's pages use `teacher_user` and a student's pages use `student_user`, so the database grants from `05_roles.sql` apply to everything the app does.
 
