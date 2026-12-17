@@ -8,6 +8,8 @@ Team pages are added here as routes. Use the shared building blocks:
 and make every template extend base.html (see /style-guide).
 """
 import os
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import pymysql
@@ -18,7 +20,8 @@ from flask import (Flask, abort, flash, redirect, render_template, request,
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 import db  # noqa: E402  (needs the environment loaded above)
-from auth import bp as auth_bp, login_required, student_required  # noqa: E402
+from auth import (bp as auth_bp, login_required, student_required,  # noqa: E402
+                  teacher_required)
 
 app = Flask(__name__)
 
@@ -161,67 +164,139 @@ def _course_for_user(cur, course_id):
     return cur.fetchone()
 
 
+def _default_poll_closes_at():
+    return (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%dT23:59")
+
+
+def _default_poll_form():
+    return {
+        "question": "",
+        "closes_at": _default_poll_closes_at(),
+        "options": ["", "", "", ""],
+    }
+
+
+def _load_course_detail_data(cur, course, is_teacher):
+    """Fetch assignments, teachers, students (teacher only) and polls for a course."""
+    course_id = course["course_id"]
+    data = {"assignments": [], "students": [], "teachers": [], "polls": []}
+
+    cur.execute(
+        "SELECT u.title, u.first_name, u.last_name "
+        "FROM teaches t JOIN v_public_user u ON u.user_id = t.teacher_id "
+        "WHERE t.course_id = %s ORDER BY u.last_name, u.first_name",
+        (course_id,),
+    )
+    data["teachers"] = cur.fetchall()
+
+    if is_teacher:
+        # Class-wide status of every assignment (view v_class_grades).
+        cur.execute(
+            "SELECT assignment_id, assignment_title, due_date, max_points, "
+            "       enrolled_students, submitted, graded, waiting_for_grade, "
+            "       avg_percent, due_date > NOW() AS is_open "
+            "FROM v_class_grades WHERE course_id = %s "
+            "ORDER BY due_date, assignment_id",
+            (course_id,),
+        )
+        data["assignments"] = cur.fetchall()
+
+        # Student list. v_public_user hides e-mail addresses, so the
+        # student number identifies each student.
+        cur.execute(
+            "SELECT u.user_id, u.student_no, u.first_name, u.last_name, "
+            "       e.enrolled_at "
+            "FROM enrollment e JOIN v_public_user u ON u.user_id = e.student_id "
+            "WHERE e.course_id = %s ORDER BY u.last_name, u.first_name",
+            (course_id,),
+        )
+        data["students"] = cur.fetchall()
+    else:
+        # The student's own open assignments (view v_upcoming_deadlines).
+        cur.execute(
+            "SELECT assignment_id, assignment_title, due_date, max_points, "
+            "       hours_left, submission_status, last_submitted_at "
+            "FROM v_upcoming_deadlines "
+            "WHERE student_id = %s AND course_id = %s "
+            "ORDER BY due_date, assignment_id",
+            (session["user_id"], course_id),
+        )
+        data["assignments"] = cur.fetchall()
+
+    # Aggregated poll results from v_poll_results (BR14 / use case 5).
+    cur.execute(
+        "SELECT poll_id, question, closes_at, poll_status, "
+        "       option_no, option_text, vote_count, vote_percent "
+        "FROM v_poll_results "
+        "WHERE course_code = %s AND semester = %s "
+        "ORDER BY closes_at DESC, poll_id DESC, option_no ASC",
+        (course["course_code"], course["semester"]),
+    )
+    poll_rows = cur.fetchall()
+
+    student_votes = {}
+    if not is_teacher:
+        cur.execute(
+            "SELECT v.poll_id, v.option_no, v.voted_at "
+            "FROM vote v "
+            "JOIN poll p ON p.poll_id = v.poll_id "
+            "WHERE v.student_id = %s AND p.course_id = %s",
+            (session["user_id"], course_id),
+        )
+        for row in cur.fetchall():
+            student_votes[row["poll_id"]] = row
+
+    polls_by_id = {}
+    for row in poll_rows:
+        pid = row["poll_id"]
+        if pid not in polls_by_id:
+            vote_info = student_votes.get(pid)
+            polls_by_id[pid] = {
+                "poll_id": pid,
+                "question": row["question"],
+                "closes_at": row["closes_at"],
+                "poll_status": row["poll_status"],
+                "user_option_no": vote_info["option_no"] if vote_info else None,
+                "user_voted_at": vote_info["voted_at"] if vote_info else None,
+                "total_votes": 0,
+                "options": [],
+            }
+        polls_by_id[pid]["total_votes"] += int(row["vote_count"] or 0)
+        polls_by_id[pid]["options"].append({
+            "option_no": row["option_no"],
+            "option_text": row["option_text"],
+            "vote_count": row["vote_count"],
+            "vote_percent": row["vote_percent"],
+        })
+    data["polls"] = list(polls_by_id.values())
+    return data
+
+
 @app.route("/courses/<int:course_id>")
 @login_required
 def course_detail(course_id):
     """Assignments, students and polls of one course."""
     is_teacher = session["user_type"] == "T"
     conn = db.get_db()
-    data = {"assignments": [], "students": [], "teachers": []}
     try:
         with conn.cursor() as cur:
             course = _course_for_user(cur, course_id)
             if course is None:
                 abort(404)
-
-            cur.execute(
-                "SELECT u.title, u.first_name, u.last_name "
-                "FROM teaches t JOIN v_public_user u ON u.user_id = t.teacher_id "
-                "WHERE t.course_id = %s ORDER BY u.last_name, u.first_name",
-                (course_id,),
-            )
-            data["teachers"] = cur.fetchall()
-
-            if is_teacher:
-                # Class-wide status of every assignment (view v_class_grades).
-                cur.execute(
-                    "SELECT assignment_id, assignment_title, due_date, max_points, "
-                    "       enrolled_students, submitted, graded, waiting_for_grade, "
-                    "       avg_percent, due_date > NOW() AS is_open "
-                    "FROM v_class_grades WHERE course_id = %s "
-                    "ORDER BY due_date, assignment_id",
-                    (course_id,),
-                )
-                data["assignments"] = cur.fetchall()
-
-                # Student list. v_public_user hides e-mail addresses, so the
-                # student number identifies each student.
-                cur.execute(
-                    "SELECT u.user_id, u.student_no, u.first_name, u.last_name, "
-                    "       e.enrolled_at "
-                    "FROM enrollment e JOIN v_public_user u ON u.user_id = e.student_id "
-                    "WHERE e.course_id = %s ORDER BY u.last_name, u.first_name",
-                    (course_id,),
-                )
-                data["students"] = cur.fetchall()
-            else:
-                # The student's own open assignments (view v_upcoming_deadlines).
-                cur.execute(
-                    "SELECT assignment_id, assignment_title, due_date, max_points, "
-                    "       hours_left, submission_status, last_submitted_at "
-                    "FROM v_upcoming_deadlines "
-                    "WHERE student_id = %s AND course_id = %s "
-                    "ORDER BY due_date, assignment_id",
-                    (session["user_id"], course_id),
-                )
-                data["assignments"] = cur.fetchall()
+            data = _load_course_detail_data(cur, course, is_teacher)
         conn.commit()
     except pymysql.MySQLError as err:
         conn.rollback()
         flash(db.db_error_message(err), "error")
         return redirect(url_for("courses"))
-    return render_template("course_detail.html", course=course,
-                           is_teacher=is_teacher, **data)
+    return render_template(
+        "course_detail.html",
+        course=course,
+        is_teacher=is_teacher,
+        poll_form=_default_poll_form(),
+        poll_error=None,
+        **data,
+    )
 
 
 def _assignment_for_submit(cur, assignment_id):
@@ -294,6 +369,365 @@ def submit_assignment(assignment_id):
 
     return render_template("submit.html", assignment=assignment,
                            content=content, error=error)
+
+
+# ---------------------------------------------------------------------
+# Grading (use case 3), course polls (use case 5) and enrollment removal
+# ---------------------------------------------------------------------
+
+
+def _assignment_for_grades(cur, assignment_id):
+    """Return the assignment, its course, summary counts and teacher flag."""
+    cur.execute(
+        "SELECT a.assignment_id, a.title, a.due_date, a.max_points, "
+        "       c.course_id, c.course_code, c.course_name, "
+        "       t.teacher_id IS NOT NULL AS is_teacher, "
+        "       cg.submitted, cg.graded, cg.waiting_for_grade, cg.avg_percent "
+        "FROM assignment a "
+        "JOIN course c ON c.course_id = a.course_id "
+        "LEFT JOIN teaches t ON t.course_id = a.course_id AND t.teacher_id = %s "
+        "LEFT JOIN v_class_grades cg ON cg.assignment_id = a.assignment_id "
+        "WHERE a.assignment_id = %s",
+        (session["user_id"], assignment_id),
+    )
+    return cur.fetchone()
+
+
+def _load_assignment_grades(cur, assignment_id):
+    """Return every submission (with its current grade) and the audit log."""
+    cur.execute(
+        "SELECT s.submission_no, s.student_id, s.content, s.file_url, "
+        "       COALESCE(s.updated_at, s.submitted_at) AS submitted_at, "
+        "       u.student_no, u.first_name, u.last_name, "
+        "       g.grade_id, g.score, g.feedback, g.graded_at, g.updated_at "
+        "FROM submission s "
+        "JOIN v_public_user u ON u.user_id = s.student_id "
+        "LEFT JOIN grade g ON g.assignment_id = s.assignment_id "
+        "                 AND g.submission_no = s.submission_no "
+        "WHERE s.assignment_id = %s "
+        "ORDER BY s.submission_no",
+        (assignment_id,),
+    )
+    submissions = cur.fetchall()
+
+    cur.execute(
+        "SELECT ga.audit_id, ga.grade_id, g.submission_no, "
+        "       u.student_no, u.first_name, u.last_name, "
+        "       ga.old_score, ga.new_score, ga.old_feedback, ga.new_feedback, "
+        "       ga.changed_by, ga.changed_at "
+        "FROM grade_audit ga "
+        "JOIN grade g ON g.grade_id = ga.grade_id "
+        "JOIN submission s ON s.assignment_id = g.assignment_id "
+        "                 AND s.submission_no = g.submission_no "
+        "JOIN v_public_user u ON u.user_id = s.student_id "
+        "WHERE g.assignment_id = %s "
+        "ORDER BY ga.changed_at DESC, ga.audit_id DESC",
+        (assignment_id,),
+    )
+    audits = cur.fetchall()
+    return submissions, audits
+
+
+@app.route("/assignments/<int:assignment_id>/grades", methods=["GET", "POST"])
+@teacher_required
+def assignment_grades(assignment_id):
+    """Use case 3: view submissions and insert or update grades and feedback.
+
+    Teachers who do not teach the course get 404 on GET; a POST still runs
+    against the database so trg_grade_before_insert / trg_grade_before_update
+    enforce BR5 (score <= max_points) and BR6 (teacher teaches the course).
+    Updates trigger trg_grade_audit automatically.
+    """
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            assignment = _assignment_for_grades(cur, assignment_id)
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+
+    if assignment is None or (request.method == "GET" and not assignment["is_teacher"]):
+        abort(404)
+
+    error_submission_no = None
+    error_score = None
+    error_feedback = None
+    error_message = None
+
+    if request.method == "POST":
+        raw_sub_no = request.form.get("submission_no", "").strip()
+        raw_score = request.form.get("score", "").strip()
+        feedback = request.form.get("feedback", "").strip()
+
+        try:
+            submission_no = int(raw_sub_no)
+        except ValueError:
+            flash("Invalid submission number.", "error")
+            return redirect(url_for("assignment_grades", assignment_id=assignment_id))
+
+        parsed_score = None
+        if raw_score == "":
+            error_message = "Please enter a numeric score."
+        else:
+            try:
+                parsed_score = Decimal(raw_score)
+            except InvalidOperation:
+                error_message = "Score must be a valid number."
+
+        if error_message is not None:
+            error_submission_no = submission_no
+            error_score = raw_score
+            error_feedback = feedback
+            flash(error_message, "error")
+        else:
+            stored_feedback = feedback if feedback != "" else None
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "SELECT grade_id FROM grade "
+                        "WHERE assignment_id = %s AND submission_no = %s",
+                        (assignment_id, submission_no),
+                    )
+                    existing = cur.fetchone()
+                    if existing is None:
+                        cur.execute(
+                            "INSERT INTO grade (assignment_id, submission_no, teacher_id, score, feedback) "
+                            "VALUES (%s, %s, %s, %s, %s)",
+                            (assignment_id, submission_no, session["user_id"],
+                             parsed_score, stored_feedback),
+                        )
+                        action_msg = f"Grade saved for submission #{submission_no}."
+                    else:
+                        cur.execute(
+                            "UPDATE grade SET score = %s, feedback = %s, teacher_id = %s "
+                            "WHERE grade_id = %s",
+                            (parsed_score, stored_feedback, session["user_id"],
+                             existing["grade_id"]),
+                        )
+                        action_msg = f"Grade updated for submission #{submission_no}."
+                conn.commit()
+                flash(action_msg, "success")
+                return redirect(url_for("assignment_grades", assignment_id=assignment_id))
+            except pymysql.MySQLError as err:
+                conn.rollback()
+                error_message = db.db_error_message(err)
+                flash(error_message, "error")
+                if not assignment["is_teacher"]:
+                    return redirect(url_for("courses"))
+                error_submission_no = submission_no
+                error_score = raw_score
+                error_feedback = feedback
+
+    try:
+        with conn.cursor() as cur:
+            assignment = _assignment_for_grades(cur, assignment_id)
+            submissions, audits = _load_assignment_grades(cur, assignment_id)
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+
+    return render_template(
+        "grades.html",
+        assignment=assignment,
+        submissions=submissions,
+        audits=audits,
+        error_submission_no=error_submission_no,
+        error_score=error_score,
+        error_feedback=error_feedback,
+        error_message=error_message,
+    )
+
+
+@app.route("/courses/<int:course_id>/polls", methods=["POST"])
+@teacher_required
+def create_poll(course_id):
+    """Use case 5: create a poll and its options in a single transaction.
+
+    Inserts the poll row and then each option row in one transaction.
+    If fewer than 2 non-empty options are provided (BR10), the transaction
+    is explicitly rolled back so neither the poll nor any option is saved.
+    """
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            course = _course_for_user(cur, course_id)
+            if course is None:
+                abort(404)
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+
+    question = request.form.get("question", "").strip()
+    raw_closes_at = request.form.get("closes_at", "").strip()
+    raw_options = request.form.getlist("options")
+    clean_options = [opt.strip() for opt in raw_options if opt.strip()]
+
+    poll_form = {
+        "question": question,
+        "closes_at": raw_closes_at or _default_poll_closes_at(),
+        "options": raw_options if len(raw_options) >= 4 else raw_options + [""] * (4 - len(raw_options)),
+    }
+    poll_error = None
+
+    if not raw_closes_at:
+        conn.rollback()
+        poll_error = "Please choose a closing date and time."
+        flash(poll_error, "error")
+    else:
+        closes_at_sql = raw_closes_at.replace("T", " ")
+        if len(closes_at_sql) == 16:
+            closes_at_sql += ":00"
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO poll (course_id, created_by, question, closes_at) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (course_id, session["user_id"], question, closes_at_sql),
+                )
+                poll_id = cur.lastrowid
+
+                for option_no, option_text in enumerate(clean_options, start=1):
+                    cur.execute(
+                        "INSERT INTO poll_option (poll_id, option_no, option_text) "
+                        "VALUES (%s, %s, %s)",
+                        (poll_id, option_no, option_text),
+                    )
+
+                if len(clean_options) < 2:
+                    conn.rollback()
+                    poll_error = (
+                        "BR10: a poll must have at least two options. "
+                        "Transaction rolled back (neither the poll nor its options were saved)."
+                    )
+                    flash(poll_error, "error")
+                else:
+                    conn.commit()
+                    flash("Poll created and committed.", "success")
+                    return redirect(url_for("course_detail", course_id=course_id) + "#polls")
+        except pymysql.MySQLError as err:
+            conn.rollback()
+            poll_error = db.db_error_message(err)
+            flash(poll_error, "error")
+
+    try:
+        with conn.cursor() as cur:
+            data = _load_course_detail_data(cur, course, is_teacher=True)
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+
+    return render_template(
+        "course_detail.html",
+        course=course,
+        is_teacher=True,
+        poll_form=poll_form,
+        poll_error=poll_error,
+        **data,
+    )
+
+
+@app.route("/polls/<int:poll_id>/vote", methods=["POST"])
+@student_required
+def vote_poll(poll_id):
+    """Use case 5: cast a vote in a poll (INSERT into vote).
+
+    trg_vote_before_insert enforces BR9 (enrolled student and open poll),
+    and the primary key (student_id, poll_id) prevents voting twice.
+    """
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT p.poll_id, p.course_id, e.student_id IS NOT NULL AS is_enrolled "
+                "FROM poll p "
+                "LEFT JOIN enrollment e ON e.course_id = p.course_id AND e.student_id = %s "
+                "WHERE p.poll_id = %s",
+                (session["user_id"], poll_id),
+            )
+            poll = cur.fetchone()
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+
+    if poll is None:
+        abort(404)
+
+    redirect_target = (
+        url_for("course_detail", course_id=poll["course_id"])
+        if poll["is_enrolled"]
+        else url_for("courses")
+    )
+
+    raw_option_no = request.form.get("option_no", "").strip()
+    try:
+        option_no = int(raw_option_no)
+    except ValueError:
+        flash("Please select an option before voting.", "error")
+        return redirect(redirect_target)
+
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO vote (student_id, poll_id, option_no) VALUES (%s, %s, %s)",
+                (session["user_id"], poll_id, option_no),
+            )
+        conn.commit()
+        flash("Your vote has been recorded.", "success")
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        if err.args and err.args[0] == 1062:
+            flash("You have already voted in this poll.", "error")
+        else:
+            flash(db.db_error_message(err), "error")
+
+    return redirect(redirect_target)
+
+
+@app.route("/courses/<int:course_id>/students/<int:student_id>/remove", methods=["POST"])
+@teacher_required
+def remove_student(course_id, student_id):
+    """Remove an enrolled student from a course (DELETE from enrollment)."""
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            course = _course_for_user(cur, course_id)
+            if course is None:
+                abort(404)
+            cur.execute(
+                "SELECT first_name, last_name FROM v_public_user WHERE user_id = %s",
+                (student_id,),
+            )
+            student = cur.fetchone()
+            cur.execute(
+                "DELETE FROM enrollment WHERE course_id = %s AND student_id = %s",
+                (course_id, student_id),
+            )
+            deleted = cur.rowcount
+        if deleted == 0:
+            conn.rollback()
+            flash("Student is not enrolled in this course.", "warning")
+        else:
+            conn.commit()
+            if student:
+                flash(
+                    f"Removed {student['first_name']} {student['last_name']} from {course['course_code']}.",
+                    "success",
+                )
+            else:
+                flash(f"Student removed from {course['course_code']}.", "success")
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+    return redirect(url_for("course_detail", course_id=course_id))
 
 
 @app.route("/style-guide")
