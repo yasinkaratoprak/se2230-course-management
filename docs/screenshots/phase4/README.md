@@ -38,3 +38,19 @@ Captured in the `mysql` client on the same server, with `ANALYZE TABLE submissio
 |-------|---------------|
 | [11_index_explain_before.png](11_index_explain_before.png) | No index on `submission.submitted_at`: `WHERE submitted_at >= '2026-11-10'` is a full table scan (`type = ALL`, `key = NULL`, 288 rows examined) |
 | [12_index_explain_after.png](12_index_explain_after.png) | After `CREATE INDEX idx_submission_submitted_at ON submission (submitted_at)`: the same query is a range scan on the new index (`type = range`, 2 rows examined), and it returns the same two rows |
+
+## Grading, poll transaction, voting and enrollment removal
+
+Captured on 17 December 2026 in headless Microsoft Edge at 1366 px width, with the Flask app from `app/` on a clean MySQL server after `01` → `07`.
+
+| Image | What it shows |
+|-------|---------------|
+| [13_grades_list.png](13_grades_list.png) | `/assignments/2/grades` as teacher Ayşe Demir (`teacher_user`): graded (1–15) and waiting (16–30) submissions with summary counts from `v_class_grades` |
+| [14_grade_br5_rejected.png](14_grade_br5_rejected.png) | Submitting score `120` (> `max_points = 100`) for submission #16: `trg_grade_before_insert` raises `BR5`, the app rolls back and displays the error on the form |
+| [15_grade_saved_and_updated_audit.png](15_grade_saved_and_updated_audit.png) | Inserting a new grade for submission #16 (`88`) and updating submission #1 (`72.00` → `95.00`): `trg_grade_audit` automatically logs the change in `grade_audit`, shown in the Grade audit log table |
+| [16_poll_rollback_br10.png](16_poll_rollback_br10.png) | Creating a poll on `/courses/1` with only 1 option: the `INSERT INTO poll` and `INSERT INTO poll_option` run inside one transaction, then `ROLLBACK` runs because fewer than 2 options were provided (BR10) |
+| [17_poll_created_commit.png](17_poll_created_commit.png) | Creating a poll with 3 options commits the transaction and displays the new `Open` poll from `v_poll_results` |
+| [18_student_poll_vote_form.png](18_student_poll_vote_form.png) | `/courses/1` as student Ahmet Yılmaz (`student_user`): the new `Open` poll with radio buttons and a Vote button, and the closed midterm poll below |
+| [19_student_vote_br9_rejected.png](19_student_vote_br9_rejected.png) | Submitting a vote to closed poll #1: `trg_vote_before_insert` raises `BR9`, the app rolls back and flashes the error |
+| [20_student_vote_success.png](20_student_vote_success.png) | Casting a vote on the open poll (`INSERT INTO vote`): `v_poll_results` updates to `1` vote (`100.0%`) and marks the choice with `Your vote` |
+| [21_teacher_remove_student.png](21_teacher_remove_student.png) | Teacher removes İrem Coşar from SE 2230 (`DELETE FROM enrollment`): the confirmation dialog is accepted, the row is deleted, and the student count drops from 32 to 31 |
