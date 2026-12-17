@@ -112,9 +112,9 @@ The web application is a small server-rendered Flask app with raw, parameterized
 | Login procedure `sp_login` (definer rights, because neither role can read `app_user`), its grants and tests | [sql/04_objects.sql](sql/04_objects.sql), [sql/05_roles.sql](sql/05_roles.sql), [sql/tests/](sql/tests/) | Üzeyir Yasin Karatoprak | Done |
 | SQL injection demo: `' OR '1'='1` in the login form fails | [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Üzeyir Yasin Karatoprak | Done |
 | Shared page layout and stylesheet, style guide page at `/style-guide` | [app/templates/base.html](app/templates/base.html), [app/static/style.css](app/static/style.css), [app/templates/style_guide.html](app/templates/style_guide.html) | Üzeyir Yasin Karatoprak | Done |
-| Course pages, assignment list and submission | `app/` | Yavuzalp Yavan | Planned |
+| Course list (`/courses`), course page (`/courses/<id>`) with assignments from `v_class_grades` / `v_upcoming_deadlines` and the student list, assignment submission through `sp_submit_assignment` (`/assignments/<id>/submit`) | [app/app.py](app/app.py), [app/templates/](app/templates/), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Yavuzalp Yavan | Done |
 | Poll creation transaction (COMMIT/ROLLBACK), grade editing, deleting an enrollment | `app/` | Nisan Coşkun | Planned |
-| Optional index bonus | `sql/07_index.sql` | Yavuzalp Yavan | Planned |
+| Optional index bonus: `idx_submission_submitted_at` with EXPLAIN before (full scan of 288 rows) and after (range scan of 2 rows) | [sql/07_index.sql](sql/07_index.sql) | Yavuzalp Yavan | Done |
 | Final report (≤ 12 pages) and demo | `docs/report.pdf` | Team | Planned |
 
 `sp_login` adds one check to `tests/04_objects_test.sql` (56 in total) and four to `tests/05_roles_test.sh` (36 in total). On a clean MySQL 8.0.46 server, `01` → `05` run without errors and both test files pass all of their checks.
@@ -139,7 +139,7 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── normalization.md  # Phase 2 normalization case study
 │   ├── relational_algebra.md  # Phase 3 relational algebra for Q1, Q9 and Q12
 │   ├── screenshots/phase3/    # Phase 3 result screenshots (index in its README.md)
-│   ├── screenshots/phase4/    # Phase 4 SQL injection demo (index in its README.md)
+│   ├── screenshots/phase4/    # Phase 4 app pages, SQL injection demo, index EXPLAIN (index in its README.md)
 │   ├── report.pdf        # (planned) Final report
 │   └── AI_USAGE_LOG.md   # Log of AI tool usage
 ├── sql/                  # Database scripts, run in numeric order
@@ -149,6 +149,7 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── 04_objects.sql    # Views, procedure, function, triggers, grade_audit table
 │   ├── 05_roles.sql      # Roles, test users and least-privilege grants
 │   ├── 06_normalization_case_study.sql  # Flat table and BCNF decomposition, separate database
+│   ├── 07_index.sql      # Optional bonus: index on submission.submitted_at with before/after EXPLAIN
 │   └── tests/
 │       ├── 04_objects_test.sql  # PASS/FAIL tests for 04_objects.sql (self-cleaning)
 │       └── 05_roles_test.sh     # Logs in as each role user and checks its privileges
@@ -188,7 +189,11 @@ mysql -u root -p < sql/02_data.sql
 mysql -u root -p < sql/03_queries.sql
 mysql -u root -p < sql/04_objects.sql
 mysql -u root -p < sql/05_roles.sql
+mysql -u root -p < sql/06_normalization_case_study.sql
+mysql -u root -p --table < sql/07_index.sql
 ```
+
+`07_index.sql` is the optional index bonus. It prints the EXPLAIN plan of the same query before and after the index is created, and it can be run again.
 
 Optional check of the views, procedure, function and triggers. It prints the sample results and a PASS/FAIL line per test, and removes all test data at the end:
 
