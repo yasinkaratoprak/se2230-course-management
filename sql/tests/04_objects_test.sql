@@ -333,6 +333,65 @@ CALL tst_run(49, 'BR7: the student of a thread cannot be changed',
     'BR7', CONCAT('UPDATE discussion_thread SET student_id = 52 WHERE thread_id = ', @tst_thread));
 
 -- ---------------------------------------------------------------------
+-- 7b. Discussion procedures (Phase 4): sp_open_thread, sp_post_message,
+--     sp_thread_view, sp_student_threads
+-- ---------------------------------------------------------------------
+
+-- Sample results: student 21's threads and one thread with its messages.
+CALL sp_student_threads(21);
+CALL sp_thread_view(1, 21);
+
+CALL tst_check(59, 'The four discussion procedures run with the privileges of their definer',
+    (SELECT COUNT(*) FROM information_schema.routines
+     WHERE routine_schema = DATABASE()
+       AND routine_name IN ('sp_open_thread', 'sp_post_message', 'sp_thread_view', 'sp_student_threads')
+       AND security_type = 'DEFINER') = 4);
+CALL tst_run(60, 'sp_open_thread (BR7): student 52 cannot open a thread on student 51''s grade',
+    'BR7', CONCAT('CALL sp_open_thread(52, ', @tst_grade, ', ''Question'', ''question'', ''Why?'')'));
+CALL tst_run(61, 'sp_open_thread (BR13): the follow-up thread from test 47 is still open',
+    'BR13', CONCAT('CALL sp_open_thread(51, ', @tst_grade, ', ''Question'', ''question'', ''Why?'')'));
+CALL tst_check(62, 'sp_open_thread: a failed call leaves no thread behind (rollback)',
+    (SELECT COUNT(*) FROM discussion_thread WHERE grade_id = @tst_grade) = 2);
+
+UPDATE discussion_thread SET status = 'resolved', resolved_at = NOW()
+WHERE grade_id = @tst_grade AND status = 'open';
+
+CALL tst_run(63, 'sp_open_thread: an empty first message is rejected',
+    'The first message must not be empty',
+    CONCAT('CALL sp_open_thread(51, ', @tst_grade, ', ''Question'', ''question'', ''   '')'));
+CALL tst_run(64, 'sp_open_thread: the owner opens a thread with its first message',
+    'OK', CONCAT('CALL sp_open_thread(51, ', @tst_grade,
+                 ', ''Part 3 feedback'', ''question'', ''Which part of 3 was missing?'')'));
+SET @tst_thread2 = (SELECT MAX(thread_id) FROM discussion_thread WHERE grade_id = @tst_grade);
+CALL tst_check(65, 'sp_open_thread: the thread is open and has message 1 by the student',
+    (SELECT status = 'open' FROM discussion_thread WHERE thread_id = @tst_thread2)
+    AND (SELECT COUNT(*) FROM message
+         WHERE thread_id = @tst_thread2 AND message_no = 1 AND author_id = 51) = 1);
+CALL tst_run(66, 'sp_post_message: co-teacher 18 answers',
+    'OK', CONCAT('CALL sp_post_message(', @tst_thread2, ', 18, ''The diagram for part 3.'')'));
+CALL tst_run(67, 'sp_post_message: the student writes again',
+    'OK', CONCAT('CALL sp_post_message(', @tst_thread2, ', 51, ''Thank you.'')'));
+CALL tst_check(68, 'sp_post_message (BR11): messages are numbered 1, 2, 3 in the thread',
+    (SELECT GROUP_CONCAT(message_no ORDER BY message_no) FROM message
+     WHERE thread_id = @tst_thread2) = '1,2,3');
+CALL tst_run(69, 'sp_post_message (BR8): teacher 4 does not teach the course',
+    'BR8', CONCAT('CALL sp_post_message(', @tst_thread2, ', 4, ''Hello'')'));
+CALL tst_run(70, 'sp_post_message (BR8): another student cannot write',
+    'BR8', CONCAT('CALL sp_post_message(', @tst_thread2, ', 52, ''Hello'')'));
+CALL tst_run(71, 'sp_post_message: an empty message is rejected',
+    'The message must not be empty', CONCAT('CALL sp_post_message(', @tst_thread2, ', 51, '''')'));
+CALL tst_run(72, 'sp_post_message: a thread that does not exist is rejected',
+    'Discussion thread does not exist', 'CALL sp_post_message(999999, 51, ''Hello'')');
+
+UPDATE discussion_thread SET status = 'resolved', resolved_at = NOW()
+WHERE thread_id = @tst_thread2;
+
+CALL tst_run(73, 'sp_post_message (BR13): no message in a resolved thread',
+    'BR13', CONCAT('CALL sp_post_message(', @tst_thread2, ', 51, ''One more thing'')'));
+CALL tst_check(74, 'sp_post_message: the failed calls added no message',
+    (SELECT COUNT(*) FROM message WHERE thread_id = @tst_thread2) = 3);
+
+-- ---------------------------------------------------------------------
 -- 8. Vote trigger (BR9)
 -- ---------------------------------------------------------------------
 
