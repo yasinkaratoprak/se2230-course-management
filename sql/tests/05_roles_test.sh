@@ -5,6 +5,9 @@
 #
 # Run after 01 → 05 from the repository root:
 #   MYSQL_ROOT_PASSWORD='<root password>' bash sql/tests/05_roles_test.sh
+# If student_user and teacher_user have their own passwords, pass them too:
+#   STUDENT_DB_PASSWORD='...' TEACHER_DB_PASSWORD='...' \
+#     MYSQL_ROOT_PASSWORD='<root password>' bash sql/tests/05_roles_test.sh
 # The mysql client command can be changed with MYSQL, for example for a
 # Docker container:
 #   MYSQL='docker exec -i se2230-mysql8 mysql' MYSQL_ROOT_PASSWORD=rootpw \
@@ -30,8 +33,10 @@ set -u
 MYSQL=${MYSQL:-mysql}
 ROOT_PW=${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD to the MySQL root password}
 DB=se2230_course_management
-STUDENT_PW='StudentPass!2026'
-TEACHER_PW='TeacherPass!2026'
+# Same passwords as in .env. The defaults are the placeholders from
+# 05_roles.sql; set both variables if you changed them with ALTER USER.
+STUDENT_PW=${STUDENT_DB_PASSWORD:-change_me_student}
+TEACHER_PW=${TEACHER_DB_PASSWORD:-change_me_teacher}
 
 run_as() {   # user password sql
     $MYSQL --default-character-set=utf8mb4 -u"$1" -p"$2" -N -B "$DB" -e "$3" 2>&1 | grep -v 'Using a password'
