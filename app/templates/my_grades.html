@@ -60,6 +60,12 @@
             {% if a.feedback %}{{ a.feedback }}
             {% elif a.grade_id is not none %}<span class="muted">No feedback</span>
             {% else %}<span class="muted">–</span>{% endif %}
+            {% if a.open_thread_id is not none %}
+              <div class="small"><a href="{{ url_for('thread_detail', thread_id=a.open_thread_id) }}">Open discussion</a></div>
+            {% elif a.grade_id is not none %}
+              <div class="small"><a href="{{ url_for('open_thread', grade_id=a.grade_id) }}">Ask about this grade</a>
+              {%- if a.thread_count %} <span class="muted">· {{ a.thread_count }} earlier thread{{ '' if a.thread_count == 1 else 's' }}</span>{% endif %}</div>
+            {% endif %}
           </td>
         </tr>
         {% endfor %}
