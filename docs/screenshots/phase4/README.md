@@ -61,4 +61,9 @@ Rendered from the pages the Flask app in `app/` returns (HTML and `app/static/st
 
 | Image | What it shows |
 |-------|---------------|
-| [22_student_my_grades.png](22_student_my_grades.png) | `/my-grades` as student Ahmet Yılmaz (`student_user`): every published assignment of his six course offerings with his own status, score, percentage and feedback, from `sp_student_work` (`student_role` has no SELECT on `submission` or `grade`) |
+| [22_student_my_grades.png](22_student_my_grades.png) | `/my-grades` as student Ahmet Yılmaz (`student_user`): every published assignment of his six course offerings with his own status, score, percentage and feedback, from `sp_student_work` (`student_role` has no SELECT on `submission` or `grade`); each graded row links to “Ask about this grade” |
+| [23_student_ask_about_grade.png](23_student_ask_about_grade.png) | `/grades/1/discussion` as Ahmet Yılmaz: his ER Diagram score (61 / 100) and feedback, and the form for a question or regrade request |
+| [24_student_thread_opened.png](24_student_thread_opened.png) | After sending a regrade request: `sp_open_thread` stored the thread and message 1 in one transaction; the thread is `Open` and the student can reply |
+| [25_teacher_discussions.png](25_teacher_discussions.png) | `/discussions` as teacher Ayşe Demir (`teacher_user`): threads of the courses she teaches, open first; the new request shows `Needs reply` because the student wrote last |
+| [26_teacher_thread_reply.png](26_teacher_thread_reply.png) | The teacher answers: `sp_post_message` gives the reply `message_no` 2 (BR11); the page offers “Mark as resolved” and a link to the assignment's grades |
+| [27_student_resolved_br13.png](27_student_resolved_br13.png) | After the teacher resolved the thread, the student tries to write again: `trg_message_before_insert` raises `BR13`, the app rolls back and shows the error; the reply form is gone |

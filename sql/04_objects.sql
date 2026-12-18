@@ -16,6 +16,8 @@
 --   4. Stored procedures    sp_submit_assignment(p_student_id, p_assignment_id, p_content)
 --                           sp_login(p_email, p_password_hash)  (Phase 4 web login)
 --                           sp_student_work(p_student_id, p_course_id)  (Phase 4, own grades)
+--                           sp_open_thread, sp_post_message, sp_thread_view,
+--                           sp_student_threads  (Phase 4, grade discussions)
 --   5. Triggers             business rules BR2-BR9 and BR13 from
 --                           docs/relational_schema.md section 4, and the
 --                           grade audit log
@@ -374,6 +376,204 @@ BEGIN
 END //
 DELIMITER ;
 
+-- 4d-4g. Use case 4: grade discussions (Phase 4).
+--     student_role has no privilege on discussion_thread or message
+--     (05_roles.sql): one database user serves every student, so a direct
+--     SELECT would show every student's regrade requests. Students open,
+--     read and answer threads only through the four definer procedures
+--     below; teachers read threads directly and post through
+--     sp_post_message. The triggers still check BR7, BR8 and BR13.
+
+-- 4d. A student opens a thread about one of their grades and writes its
+--     first message in one transaction: either both rows are stored or
+--     neither (a thread is never left without a message).
+DROP PROCEDURE IF EXISTS sp_open_thread;
+
+DELIMITER //
+CREATE PROCEDURE sp_open_thread(
+    IN p_student_id   INT UNSIGNED,
+    IN p_grade_id     INT UNSIGNED,
+    IN p_subject      VARCHAR(150),
+    IN p_thread_type  VARCHAR(20),
+    IN p_body         TEXT
+)
+SQL SECURITY DEFINER
+COMMENT 'Open a discussion thread on a grade with its first message (one transaction)'
+BEGIN
+    DECLARE v_thread_id INT UNSIGNED;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF p_body IS NULL OR CHAR_LENGTH(TRIM(p_body)) = 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'The first message must not be empty';
+    END IF;
+
+    START TRANSACTION;
+
+    -- trg_thread_before_insert checks BR7 (own grade) and BR13 (one open
+    -- thread per grade); the CHECK constraints check subject and type.
+    INSERT INTO discussion_thread (grade_id, student_id, subject, thread_type)
+    VALUES (p_grade_id, p_student_id, TRIM(p_subject), p_thread_type);
+    SET v_thread_id = LAST_INSERT_ID();
+
+    -- trg_message_before_insert checks BR8 (author) and BR13 (open thread).
+    INSERT INTO message (thread_id, message_no, author_id, body)
+    VALUES (v_thread_id, 1, p_student_id, p_body);
+
+    COMMIT;
+
+    SELECT v_thread_id AS thread_id;
+END //
+DELIMITER ;
+
+-- 4e. Post a message in a thread (student of the thread or a teacher of
+--     its course). BR11: message_no is the next number within the thread;
+--     the thread row is locked (FOR UPDATE), so two messages sent at the
+--     same moment cannot get the same number.
+DROP PROCEDURE IF EXISTS sp_post_message;
+
+DELIMITER //
+CREATE PROCEDURE sp_post_message(
+    IN p_thread_id  INT UNSIGNED,
+    IN p_author_id  INT UNSIGNED,
+    IN p_body       TEXT
+)
+SQL SECURITY DEFINER
+COMMENT 'Add a message to a discussion thread with the next message_no'
+BEGIN
+    DECLARE v_found       INT UNSIGNED DEFAULT NULL;
+    DECLARE v_message_no  SMALLINT UNSIGNED;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF p_body IS NULL OR CHAR_LENGTH(TRIM(p_body)) = 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'The message must not be empty';
+    END IF;
+
+    START TRANSACTION;
+
+    SELECT thread_id
+      INTO v_found
+    FROM discussion_thread
+    WHERE thread_id = p_thread_id
+    FOR UPDATE;
+
+    IF v_found IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Discussion thread does not exist';
+    END IF;
+
+    SELECT COALESCE(MAX(message_no), 0) + 1
+      INTO v_message_no
+    FROM message
+    WHERE thread_id = p_thread_id;
+
+    INSERT INTO message (thread_id, message_no, author_id, body)
+    VALUES (p_thread_id, v_message_no, p_author_id, p_body);
+
+    COMMIT;
+
+    SELECT p_thread_id AS thread_id, v_message_no AS message_no;
+END //
+DELIMITER ;
+
+-- 4f. One thread with its messages, for its student or a teacher of its
+--     course. Two result sets: the thread (with the grade it is about)
+--     and its messages. Anyone else gets two empty result sets.
+DROP PROCEDURE IF EXISTS sp_thread_view;
+
+DELIMITER //
+CREATE PROCEDURE sp_thread_view(
+    IN p_thread_id  INT UNSIGNED,
+    IN p_user_id    INT UNSIGNED
+)
+SQL SECURITY DEFINER
+READS SQL DATA
+COMMENT 'A discussion thread and its messages, only for its student or a teacher of its course'
+BEGIN
+    DECLARE v_student    INT UNSIGNED DEFAULT NULL;
+    DECLARE v_course_id  INT UNSIGNED DEFAULT NULL;
+    DECLARE v_allowed    BOOLEAN DEFAULT FALSE;
+
+    SELECT t.student_id, a.course_id
+      INTO v_student, v_course_id
+    FROM discussion_thread t
+    JOIN grade g      ON g.grade_id = t.grade_id
+    JOIN assignment a ON a.assignment_id = g.assignment_id
+    WHERE t.thread_id = p_thread_id;
+
+    SET v_allowed = v_student IS NOT NULL
+                AND (v_student = p_user_id
+                     OR EXISTS (SELECT 1 FROM teaches tc
+                                WHERE tc.teacher_id = p_user_id
+                                  AND tc.course_id = v_course_id));
+
+    SELECT t.thread_id, t.subject, t.thread_type, t.status, t.opened_at, t.resolved_at,
+           t.student_id, u.first_name AS student_first_name,
+           u.last_name AS student_last_name, st.student_no,
+           g.grade_id, g.score, g.feedback, a.max_points,
+           a.assignment_id, a.title AS assignment_title,
+           c.course_id, c.course_code, c.course_name,
+           t.student_id <> p_user_id AS viewer_is_teacher
+    FROM discussion_thread t
+    JOIN grade g      ON g.grade_id = t.grade_id
+    JOIN assignment a ON a.assignment_id = g.assignment_id
+    JOIN course c     ON c.course_id = a.course_id
+    JOIN app_user u   ON u.user_id = t.student_id
+    JOIN student st   ON st.user_id = t.student_id
+    WHERE t.thread_id = p_thread_id
+      AND v_allowed;
+
+    SELECT m.message_no, m.author_id, u.user_type AS author_type,
+           u.first_name, u.last_name, te.title AS author_title,
+           m.body, m.sent_at
+    FROM message m
+    JOIN app_user u     ON u.user_id = m.author_id
+    LEFT JOIN teacher te ON te.user_id = m.author_id
+    WHERE m.thread_id = p_thread_id
+      AND v_allowed
+    ORDER BY m.message_no;
+END //
+DELIMITER ;
+
+-- 4g. A student's own threads, newest activity first.
+DROP PROCEDURE IF EXISTS sp_student_threads;
+
+DELIMITER //
+CREATE PROCEDURE sp_student_threads(
+    IN p_student_id  INT UNSIGNED
+)
+SQL SECURITY DEFINER
+READS SQL DATA
+COMMENT 'The discussion threads a student opened, with their course and assignment'
+BEGIN
+    SELECT t.thread_id, t.subject, t.thread_type, t.status, t.opened_at, t.resolved_at,
+           a.assignment_id, a.title AS assignment_title,
+           c.course_id, c.course_code, c.course_name,
+           COUNT(m.message_no)                     AS message_count,
+           MAX(m.sent_at)                          AS last_message_at
+    FROM discussion_thread t
+    JOIN grade g       ON g.grade_id = t.grade_id
+    JOIN assignment a  ON a.assignment_id = g.assignment_id
+    JOIN course c      ON c.course_id = a.course_id
+    LEFT JOIN message m ON m.thread_id = t.thread_id
+    WHERE t.student_id = p_student_id
+    GROUP BY t.thread_id, t.subject, t.thread_type, t.status, t.opened_at, t.resolved_at,
+             a.assignment_id, a.title, c.course_id, c.course_code, c.course_name
+    ORDER BY t.status = 'resolved', last_message_at DESC, t.thread_id DESC;
+END //
+DELIMITER ;
+
 -- =====================================================================
 -- 5. Triggers
 -- =====================================================================
@@ -381,8 +581,8 @@ DELIMITER ;
 -- below needs another table, another row or the previous value of the
 -- row (docs/relational_schema.md section 4), so it is a trigger.
 -- Rules left to other layers: BR1, BR10, BR12 (application transactions
--- in Phase 4), BR11 for messages (application), BR14 (05_roles.sql gives
--- no UPDATE or DELETE privilege on vote).
+-- in Phase 4), BR11 for messages (sp_post_message, section 4e), BR14
+-- (05_roles.sql gives no UPDATE or DELETE privilege on vote).
 
 DROP TRIGGER IF EXISTS trg_submission_before_insert;
 DROP TRIGGER IF EXISTS trg_submission_before_update;
