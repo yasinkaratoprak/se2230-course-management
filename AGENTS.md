@@ -12,13 +12,13 @@ The team members and student IDs are listed in `README.md`. Each member commits 
 
 ## Current state
 
-Snapshot taken on 13 December 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
+Snapshot taken on 17 December 2026. Check the current branch, files and remote history when starting a task because this section will age as work progresses.
 
 - Phase 1 is on `main`: ER and use-case diagrams, `docs/assumptions.md`, `docs/requirements.md` and `docs/proposal.pdf`.
 - Phase 2 is split among the members: schema (`sql/01_schema.sql`, `docs/relational_schema.md`) by Yasin, sample data (`sql/02_data.sql`) by Yavuzalp, and the normalization case study (`sql/06_normalization_case_study.sql`, `docs/normalization.md`) by Nisan. All three parts are merged (PRs #8, #9 and #10), and `01` → `02` → `06` runs without errors on a clean MySQL 8.0 server.
-- Phase 3 (due 11 December 2026, 23:59, per the team) is complete on `main`: `04_objects.sql` and its tests by Yasin (PR #17), `03_queries.sql` by Yavuzalp (PR #18), `05_roles.sql` and `docs/relational_algebra.md` by Nisan, with the role login test `sql/tests/05_roles_test.sh` by Yasin. `01` → `06` runs without errors on a clean MySQL 8.0.46 server, `tests/04_objects_test.sql` passes 55/55 and `tests/05_roles_test.sh` passes 32/32. Result screenshots for the report are in `docs/screenshots/phase3/`. `04_objects.sql` creates `v_public_user`, `v_class_grades`, `v_upcoming_deadlines`, `v_poll_results`, `sp_submit_assignment`, `fn_course_average` and the triggers listed in `docs/relational_schema.md` section 4; `05_roles.sql` grants on these names. The triggers check deadlines and poll periods against `NOW()`, so new test data needs dates that are open at run time.
+- Phase 3 (due 11 December 2026, 23:59, per the team) is complete on `main`: `04_objects.sql` and its tests by Yasin (PR #17), `03_queries.sql` by Yavuzalp (PR #18), `05_roles.sql` and `docs/relational_algebra.md` by Nisan, with the role login test `sql/tests/05_roles_test.sh` by Yasin. `01` → `06` runs without errors on a clean MySQL 8.0.46 server, `tests/04_objects_test.sql` passed 55/55 and `tests/05_roles_test.sh` passed 32/32 at that point. Result screenshots for the report are in `docs/screenshots/phase3/`. `04_objects.sql` creates `v_public_user`, `v_class_grades`, `v_upcoming_deadlines`, `v_poll_results`, `sp_submit_assignment`, `fn_course_average` and the triggers listed in `docs/relational_schema.md` section 4; `05_roles.sql` grants on these names. The triggers check deadlines and poll periods against `NOW()`, so new test data needs dates that are open at run time.
 - The schema creates the database `se2230_course_management`. Table and column names in later scripts must match `docs/relational_schema.md`.
-- Phase 4 is in progress. The team chose Flask with PyMySQL and raw, parameterized SQL. Yasin's skeleton (PR #21, merged) adds `app/app.py`, `app/db.py` (`get_db()` connects as `student_user` or `teacher_user` by `session['user_type']`, autocommit off), `app/auth.py` (login through the definer procedure `sp_login`, logout, `@login_required`, `@teacher_required`, `@student_required`), `base.html`, `style.css` and a `/style-guide` page. With `sp_login`, `tests/04_objects_test.sql` passes 56/56 and `tests/05_roles_test.sh` passes 36/36. Nisan builds the poll transaction, grade editing and enrollment deletion; Yavuzalp builds the course pages, submission and the optional index. Setup steps and test accounts are in `README.md`.
+- Phase 4 (due 19 December 2026): the web application is built; the final report `docs/report.pdf` and the demo are still to come. The app uses Flask with PyMySQL and raw, parameterized SQL. Yasin's skeleton (PR #21) adds `app/app.py`, `app/db.py` (`get_db()` connects as `student_user` or `teacher_user` by `session['user_type']`, autocommit off), `app/auth.py` (login through the definer procedure `sp_login`, logout, `@login_required`, `@teacher_required`, `@student_required`), `base.html`, `style.css` and a `/style-guide` page. Yavuzalp added the course pages, submission and the optional index `sql/07_index.sql` (PR #28); Nisan added the poll transaction, grade editing, voting and enrollment removal (PR #29). Follow-up work adds the student's own grades page, grade discussions and course/assignment creation with enrollment, through definer procedures because one `student_user` serves every student (`student_role` has no SELECT on `submission`, `grade`, `discussion_thread` or `message`). `01` → `07` runs without errors on a clean MySQL 8.0.46 server, and the current test totals are in `README.md`. Setup steps and test accounts are in `README.md`; page screenshots are in `docs/screenshots/phase4/`.
 
 ## Repository map
 
@@ -46,7 +46,8 @@ Snapshot taken on 13 December 2026. Check the current branch, files and remote h
 | `docs/screenshots/phase3/` | Phase 3 result screenshots for the report, indexed in its `README.md` |
 | `sql/06_normalization_case_study.sql` | Normalization case study in its own database `se2230_normalization` |
 | `app/` | Phase 4 Flask application; setup in `README.md`, UI classes on `/style-guide` |
-| `docs/screenshots/phase4/` | Phase 4 SQL injection demo, indexed in its `README.md` |
+| `sql/07_index.sql` | Optional index bonus with EXPLAIN before and after |
+| `docs/screenshots/phase4/` | Phase 4 app pages, SQL injection demo and index EXPLAIN, indexed in its `README.md` |
 | `.env.example` | Example database connection settings |
 | `docs/report.pdf` | Planned final report |
 
@@ -114,7 +115,7 @@ The announcement also lists an overall deadline of 20 December and gives two dif
 - Capture rules that need additional enforcement, including one vote per poll, in the assumptions and eventual database/application logic. The diagram's note is a specification for that enforcement.
 - Keep deadlines and the submission editing rule from the approved use cases when implementing. Clarify unresolved business rules with the team when a task depends on them.
 - Choose constraints, triggers and transaction boundaries according to the approved rules and course requirements.
-- Run relevant checks for the requested change and report the actual results. There is no application build or automated SQL test suite yet. Check SQL changes by running the scripts in order on a clean MySQL 8.0.16+ server.
+- Run relevant checks for the requested change and report the actual results. Check SQL changes by running the scripts `01` → `07` in order on a clean MySQL 8.0.16+ server, then `sql/tests/04_objects_test.sql` and `sql/tests/05_roles_test.sh`, which must pass all of their checks and leave the row counts unchanged. Check app changes by signing in with the sample accounts in `README.md`.
 - When SQL is implemented, verify ordered execution on a clean MySQL 8 instance, sample-data counts, role privileges and application transaction outcomes. When application code is implemented, document its actual dependencies and start command in `README.md`.
 
 ## Handoff
