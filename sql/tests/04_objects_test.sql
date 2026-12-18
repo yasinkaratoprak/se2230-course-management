@@ -47,7 +47,9 @@ UNION ALL SELECT 'message',           COUNT(*) FROM message
 UNION ALL SELECT 'assignment',        COUNT(*) FROM assignment
 UNION ALL SELECT 'poll',              COUNT(*) FROM poll
 UNION ALL SELECT 'poll_option',       COUNT(*) FROM poll_option
-UNION ALL SELECT 'vote',              COUNT(*) FROM vote;
+UNION ALL SELECT 'vote',              COUNT(*) FROM vote
+UNION ALL SELECT 'course',            COUNT(*) FROM course
+UNION ALL SELECT 'teaches',           COUNT(*) FROM teaches;
 
 DROP PROCEDURE IF EXISTS tst_run;
 DROP PROCEDURE IF EXISTS tst_check;
@@ -217,6 +219,29 @@ CALL tst_check(57, 'sp_student_work runs with the privileges of its definer (SQL
      WHERE routine_schema = DATABASE() AND routine_name = 'sp_student_work'));
 CALL tst_run(58, 'sp_student_work returns every enrolled course when p_course_id is NULL',
     'OK', 'CALL sp_student_work(21, NULL)');
+
+-- ---------------------------------------------------------------------
+-- 4d. Course creation sp_create_course (Phase 4, BR12)
+-- ---------------------------------------------------------------------
+
+CALL tst_check(75, 'sp_create_course runs with the privileges of its definer (SQL SECURITY DEFINER)',
+    (SELECT security_type FROM information_schema.routines
+     WHERE routine_schema = DATABASE() AND routine_name = 'sp_create_course') = 'DEFINER');
+CALL tst_run(76, 'sp_create_course: teacher 1 creates ZZ 9001 in 2026-2027 Spring',
+    'OK', 'CALL sp_create_course(1, ''zz 9001'', ''Test Course'', ''2026-2027 Spring'')');
+CALL tst_check(77, 'sp_create_course (BR12): the course and its teaches row were stored together',
+    (SELECT COUNT(*) FROM course c JOIN teaches t ON t.course_id = c.course_id
+     WHERE c.course_code = 'ZZ 9001' AND c.semester = '2026-2027 Spring' AND t.teacher_id = 1) = 1);
+CALL tst_run(78, 'sp_create_course: the same code in the same semester is rejected',
+    'Duplicate entry', 'CALL sp_create_course(18, ''ZZ 9001'', ''Again'', ''2026-2027 Spring'')');
+CALL tst_run(79, 'sp_create_course: a malformed semester is rejected (ck_course_semester)',
+    'Check constraint', 'CALL sp_create_course(1, ''ZZ 9002'', ''Test'', ''Spring 2027'')');
+CALL tst_run(80, 'sp_create_course (BR12): a student cannot create a course',
+    'BR12', 'CALL sp_create_course(51, ''ZZ 9003'', ''Test'', ''2026-2027 Spring'')');
+CALL tst_check(81, 'sp_create_course: failed calls left no course and no teaches row',
+    (SELECT COUNT(*) FROM course WHERE course_code IN ('ZZ 9002', 'ZZ 9003')) = 0
+    AND (SELECT COUNT(*) FROM teaches t JOIN course c ON c.course_id = t.course_id
+         WHERE c.course_code = 'ZZ 9001') = 1);
 
 -- ---------------------------------------------------------------------
 -- 5. Submission triggers (BR2, BR3, BR4)
@@ -426,6 +451,7 @@ WHERE g.assignment_id = 9001;
 DELETE FROM grade WHERE assignment_id = 9001;
 DELETE FROM assignment WHERE assignment_id = 9001;   -- cascades to its submissions
 DELETE FROM poll WHERE poll_id = 9001;               -- cascades to options and votes
+DELETE FROM course WHERE course_code LIKE 'ZZ 9%';   -- cascades to teaches
 
 CALL tst_check(55, 'Clean-up: every table has the same row count as before the tests',
     (SELECT COUNT(*) FROM tst_counts_before b
@@ -439,6 +465,8 @@ CALL tst_check(55, 'Clean-up: every table has the same row count as before the t
          WHEN 'poll'              THEN (SELECT COUNT(*) FROM poll)
          WHEN 'poll_option'       THEN (SELECT COUNT(*) FROM poll_option)
          WHEN 'vote'              THEN (SELECT COUNT(*) FROM vote)
+         WHEN 'course'            THEN (SELECT COUNT(*) FROM course)
+         WHEN 'teaches'           THEN (SELECT COUNT(*) FROM teaches)
      END) = 0);
 
 -- ---------------------------------------------------------------------

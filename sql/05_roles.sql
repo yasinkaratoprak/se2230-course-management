@@ -94,11 +94,14 @@ GRANT EXECUTE ON PROCEDURE se2230_course_management.sp_student_threads   TO 'stu
 -- ---------------------------------------------------------------------
 -- No privileges on app_user (sensitive columns).
 -- No DELETE on grade or grade_audit; no UPDATE/DELETE on vote (BR14).
+-- No INSERT on course or teaches: a teacher creates a course only through
+-- sp_create_course, which also makes them its teacher (BR12), so nobody
+-- can add themselves to someone else's course.
 
 GRANT SELECT                 ON se2230_course_management.student      TO 'teacher_role';
 GRANT SELECT                 ON se2230_course_management.teacher      TO 'teacher_role';
-GRANT SELECT, INSERT, UPDATE ON se2230_course_management.course       TO 'teacher_role';
-GRANT SELECT, INSERT         ON se2230_course_management.teaches      TO 'teacher_role';
+GRANT SELECT, UPDATE         ON se2230_course_management.course       TO 'teacher_role';
+GRANT SELECT                 ON se2230_course_management.teaches      TO 'teacher_role';
 GRANT SELECT, INSERT, DELETE ON se2230_course_management.enrollment   TO 'teacher_role';
 GRANT SELECT, INSERT, UPDATE ON se2230_course_management.assignment   TO 'teacher_role';
 GRANT SELECT                 ON se2230_course_management.submission   TO 'teacher_role';
@@ -118,6 +121,7 @@ GRANT EXECUTE ON FUNCTION se2230_course_management.fn_course_average TO 'teacher
 GRANT EXECUTE ON PROCEDURE se2230_course_management.sp_login TO 'teacher_role';
 GRANT EXECUTE ON PROCEDURE se2230_course_management.sp_post_message TO 'teacher_role';
 GRANT EXECUTE ON PROCEDURE se2230_course_management.sp_thread_view  TO 'teacher_role';
+GRANT EXECUTE ON PROCEDURE se2230_course_management.sp_create_course TO 'teacher_role';
 
 -- ---------------------------------------------------------------------
 -- 4. Create users, assign roles and set default roles
