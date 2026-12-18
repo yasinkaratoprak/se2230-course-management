@@ -15,6 +15,7 @@
 --   3. Function             fn_course_average(p_course_id)
 --   4. Stored procedures    sp_submit_assignment(p_student_id, p_assignment_id, p_content)
 --                           sp_login(p_email, p_password_hash)  (Phase 4 web login)
+--                           sp_student_work(p_student_id, p_course_id)  (Phase 4, own grades)
 --   5. Triggers             business rules BR2-BR9 and BR13 from
 --                           docs/relational_schema.md section 4, and the
 --                           grade audit log
@@ -319,6 +320,57 @@ BEGIN
     WHERE u.email = TRIM(p_email)
       AND u.password_hash = LOWER(p_password_hash)
     LIMIT 1;
+END //
+DELIMITER ;
+
+-- 4c. Use case 6 (student side): a student's own work, one row per
+--     published assignment of every course the student is enrolled in,
+--     with the student's submission, grade and feedback (NULL when there
+--     is none yet) and the grade's discussion threads.
+--     student_role has no SELECT on submission or grade (05_roles.sql),
+--     because one database user serves every student and a direct SELECT
+--     would show every student's grades. This definer procedure reads the
+--     two tables and returns only the rows of p_student_id; the web app
+--     passes the signed-in student's id from the session.
+--     p_course_id = NULL returns every enrolled course.
+
+DROP PROCEDURE IF EXISTS sp_student_work;
+
+DELIMITER //
+CREATE PROCEDURE sp_student_work(
+    IN p_student_id  INT UNSIGNED,
+    IN p_course_id   INT UNSIGNED
+)
+SQL SECURITY DEFINER
+READS SQL DATA
+COMMENT 'A student''s own submissions, grades and feedback per assignment'
+BEGIN
+    SELECT c.course_id, c.course_code, c.course_name, c.semester,
+           a.assignment_id, a.title AS assignment_title, a.description,
+           a.due_date, a.max_points,
+           a.due_date >= NOW()                              AS is_open,
+           s.submission_no, s.content, s.file_url, s.submitted_at,
+           COALESCE(s.updated_at, s.submitted_at)           AS last_submitted_at,
+           g.grade_id, g.score,
+           ROUND(g.score / a.max_points * 100, 1)           AS score_percent,
+           g.feedback,
+           COALESCE(g.updated_at, g.graded_at)              AS graded_at,
+           (SELECT t.thread_id FROM discussion_thread t
+            WHERE t.grade_id = g.grade_id AND t.status = 'open'
+            LIMIT 1)                                        AS open_thread_id,
+           (SELECT COUNT(*) FROM discussion_thread t
+            WHERE t.grade_id = g.grade_id)                  AS thread_count
+    FROM enrollment e
+    JOIN course c          ON c.course_id = e.course_id
+    JOIN assignment a      ON a.course_id = c.course_id
+                          AND a.published_at <= NOW()
+    LEFT JOIN submission s ON s.assignment_id = a.assignment_id
+                          AND s.student_id = e.student_id
+    LEFT JOIN grade g      ON g.assignment_id = s.assignment_id
+                          AND g.submission_no = s.submission_no
+    WHERE e.student_id = p_student_id
+      AND (p_course_id IS NULL OR c.course_id = p_course_id)
+    ORDER BY c.semester DESC, c.course_code, a.due_date, a.assignment_id;
 END //
 DELIMITER ;
 

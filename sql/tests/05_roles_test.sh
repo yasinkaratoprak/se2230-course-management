@@ -119,6 +119,12 @@ check $S "$STUDENT_PW" 1142 'Cannot insert into submission directly' \
     "INSERT INTO submission (assignment_id, submission_no, student_id, content) VALUES (9101, 2, 25, 'x')"
 check $S "$STUDENT_PW" 1142 'Cannot update submission directly' \
     "UPDATE submission SET content = 'x' WHERE assignment_id = 9101"
+check $S "$STUDENT_PW" 1142 "Cannot read other students' grades (no SELECT on grade)" \
+    "SELECT COUNT(*) FROM grade"
+check $S "$STUDENT_PW" 1142 'Cannot read submissions directly' \
+    "SELECT COUNT(*) FROM submission"
+check $S "$STUDENT_PW" "has:Role test submission" 'Reads own work through sp_student_work' \
+    "CALL sp_student_work(24, 4)"
 check $S "$STUDENT_PW" OK   'Casts a vote in an open poll' \
     "INSERT INTO vote (student_id, poll_id, option_no) VALUES (24, 9101, 1)"
 check $S "$STUDENT_PW" 1142 'BR14: cannot change a vote' \
@@ -171,6 +177,8 @@ check $T "$TEACHER_PW" 1142 'BR14: cannot change a vote' \
     "UPDATE vote SET option_no = 2 WHERE student_id = 24 AND poll_id = 9101"
 check $T "$TEACHER_PW" 1370 'Cannot submit for a student (sp_submit_assignment)' \
     "CALL sp_submit_assignment(25, 9101, 'x')"
+check $T "$TEACHER_PW" 1370 'Cannot run the student routine sp_student_work' \
+    "CALL sp_student_work(24, 4)"
 check $T "$TEACHER_PW" 1142 'Cannot create tables (no DDL)' \
     "CREATE TABLE role_test (id INT)"
 check $T "$TEACHER_PW" 1142 'Cannot drop tables (no DDL)' \

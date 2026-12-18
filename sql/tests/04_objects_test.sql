@@ -204,6 +204,21 @@ CALL tst_check(56, 'sp_login runs with the privileges of its definer (SQL SECURI
      WHERE routine_schema = DATABASE() AND routine_name = 'sp_login'));
 
 -- ---------------------------------------------------------------------
+-- 4c. A student's own work sp_student_work (Phase 4)
+-- ---------------------------------------------------------------------
+-- Sample result for the report: student 21's assignments in course 1 with
+-- the student's own submission, score and feedback. student_role has no
+-- SELECT on submission or grade; tests/05_roles_test.sh checks that.
+
+CALL sp_student_work(21, 1);
+
+CALL tst_check(57, 'sp_student_work runs with the privileges of its definer (SQL SECURITY DEFINER)',
+    (SELECT security_type = 'DEFINER' FROM information_schema.routines
+     WHERE routine_schema = DATABASE() AND routine_name = 'sp_student_work'));
+CALL tst_run(58, 'sp_student_work returns every enrolled course when p_course_id is NULL',
+    'OK', 'CALL sp_student_work(21, NULL)');
+
+-- ---------------------------------------------------------------------
 -- 5. Submission triggers (BR2, BR3, BR4)
 -- ---------------------------------------------------------------------
 
