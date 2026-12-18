@@ -54,3 +54,11 @@ Captured on 17 December 2026 in headless Microsoft Edge at 1366 px width, with t
 | [19_student_vote_br9_rejected.png](19_student_vote_br9_rejected.png) | Submitting a vote to closed poll #1: `trg_vote_before_insert` raises `BR9`, the app rolls back and flashes the error |
 | [20_student_vote_success.png](20_student_vote_success.png) | Casting a vote on the open poll (`INSERT INTO vote`): `v_poll_results` updates to `1` vote (`100.0%`) and marks the choice with `Your vote` |
 | [21_teacher_remove_student.png](21_teacher_remove_student.png) | Teacher removes İrem Coşar from SE 2230 (`DELETE FROM enrollment`): the confirmation dialog is accepted, the row is deleted, and the student count drops from 32 to 31 |
+
+## Student grades, grade discussions, course and assignment creation
+
+Rendered from the pages the Flask app in `app/` returns (HTML and `app/static/style.css`, printed with WeasyPrint at 1366 px width instead of a browser), on a clean MySQL 8.0.46 server after `01` → `07`.
+
+| Image | What it shows |
+|-------|---------------|
+| [22_student_my_grades.png](22_student_my_grades.png) | `/my-grades` as student Ahmet Yılmaz (`student_user`): every published assignment of his six course offerings with his own status, score, percentage and feedback, from `sp_student_work` (`student_role` has no SELECT on `submission` or `grade`) |
