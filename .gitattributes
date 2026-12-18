@@ -1,0 +1,6 @@
+# Keep shell scripts with LF and Windows batch files with CRLF on every
+# checkout, so they run on their own systems.
+*.sh      text eol=lf
+*.command text eol=lf
+*.bat     text eol=crlf
+*.ps1     text eol=crlf
