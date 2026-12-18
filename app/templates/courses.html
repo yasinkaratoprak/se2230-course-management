@@ -11,6 +11,11 @@
       {% else %}Courses you are enrolled in, with the assignments still waiting for your submission.{% endif %}
     </p>
   </div>
+  {% if is_teacher %}
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{{ url_for('create_course') }}">New course</a>
+  </div>
+  {% endif %}
 </div>
 
 {% if courses %}

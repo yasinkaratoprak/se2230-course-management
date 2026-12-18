@@ -14,11 +14,13 @@
       {%- if teachers %} · {% for t in teachers %}{{ t.title }} {{ t.first_name }} {{ t.last_name }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}
     </p>
   </div>
-  {% if not is_teacher %}
   <div class="page-actions">
+    {% if is_teacher %}
+    <a class="btn btn-primary" href="{{ url_for('create_assignment', course_id=course.course_id) }}">New assignment</a>
+    {% else %}
     <a class="btn btn-secondary" href="{{ url_for('my_grades', course=course.course_id) }}">My grades in this course</a>
+    {% endif %}
   </div>
-  {% endif %}
 </div>
 
 {# ------------------------------------------------------------------ #}
@@ -56,7 +58,7 @@
     {% else %}
     <div class="empty-state">
       <p class="empty-title">No assignments yet</p>
-      <p>Assignments published for this course will appear here.</p>
+      <p><a href="{{ url_for('create_assignment', course_id=course.course_id) }}">Publish the first assignment</a> for this course.</p>
     </div>
     {% endif %}
   {% else %}
@@ -109,6 +111,21 @@
   <div class="panel-header">
     <h2>Students</h2>
   </div>
+  <div class="panel-body">
+    {% if not_enrolled %}
+    <form class="enroll-form" method="post" action="{{ url_for('enroll_student', course_id=course.course_id) }}">
+      <label for="student_id">Enroll a student</label>
+      <select id="student_id" name="student_id">
+        {% for s in not_enrolled %}
+        <option value="{{ s.user_id }}">{{ s.last_name }}, {{ s.first_name }} ({{ s.student_no }})</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary">Enroll</button>
+    </form>
+    {% else %}
+    <p class="muted small">Every student in the system is enrolled in this course.</p>
+    {% endif %}
+  </div>
   {% if students %}
   <div class="table-wrap">
     <table class="table">
@@ -136,7 +153,7 @@
   {% else %}
   <div class="empty-state">
     <p class="empty-title">No students enrolled</p>
-    <p>Students who enroll in this course will appear here.</p>
+    <p>Enroll students with the form above.</p>
   </div>
   {% endif %}
 </div>
