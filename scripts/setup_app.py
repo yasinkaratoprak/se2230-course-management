@@ -14,6 +14,8 @@ then run this file, which does the part that is the same everywhere:
   5. starts the Flask app, waits for it to answer and prints the URL and
      the sample accounts.
 
+With --rebuild-only it stops after step 3 (used by reset.bat).
+
 Run it from any folder: python scripts/setup_app.py --help
 """
 
@@ -299,11 +301,15 @@ def main():
                         help="fail instead of asking for the root password")
     parser.add_argument("--no-rebuild", action="store_true",
                         help="keep the current database and only start the app")
+    parser.add_argument("--rebuild-only", action="store_true",
+                        help="rebuild the database and stop (no .venv, no app)")
     parser.add_argument("--port", type=int, help="port for the app (default: first free from 5000)")
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser")
     parser.add_argument("--exit-after-start", action="store_true",
                         help="stop the app again once it answers (for testing)")
     args = parser.parse_args()
+    if args.rebuild_only and args.no_rebuild:
+        fail("--rebuild-only and --no-rebuild cannot be used together.")
 
     if sys.version_info < (3, 10):
         fail("Python 3.10 or newer is needed, this is {}.".format(sys.version.split()[0]))
@@ -318,6 +324,11 @@ def main():
             rebuild_database(admin, env_values)
         finally:
             admin.close()
+    if args.rebuild_only:
+        print("\n" + "-" * 64)
+        print("The database was rebuilt from sql/01 to sql/07 with the sample data.")
+        print("-" * 64, flush=True)
+        return
     python = prepare_venv()
     start_app(python, args)
 
