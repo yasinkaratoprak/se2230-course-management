@@ -19,3 +19,6 @@ node_modules/
 
 # MySQL Workbench temporary backups
 *.bak
+
+# Output of the start scripts (scripts/setup_app.py)
+setup.log

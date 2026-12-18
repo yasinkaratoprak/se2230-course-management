@@ -164,14 +164,43 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── requirements.txt  # Python dependencies
 │   ├── templates/        # Jinja templates; every page extends base.html
 │   └── static/style.css  # Shared stylesheet (classes listed on /style-guide)
+├── scripts/              # One-step setup (see Setup & How to Run)
+│   ├── setup_app.py      # Shared steps: rebuild database, .env, .venv, start app
+│   ├── setup_linux.sh    # Ubuntu and Debian
+│   ├── setup_macos.sh    # macOS (Homebrew)
+│   └── setup_windows.ps1 # Windows (winget)
+├── start.sh              # Ubuntu, Debian, macOS: runs the right setup script
+├── start.command         # macOS: double-click in Finder
+├── start.bat             # Windows: double-click
 ├── .env.example          # Template for database connection settings
+├── .gitattributes        # Line endings for the start scripts
 ├── .gitignore
 └── README.md
 ```
 
 ## Setup & How to Run
 
-> This section will be completed as the project develops.
+### Quick start (one step)
+
+Clone the repository and run the start script for your system from the repository folder. It installs Python 3 and MySQL 8 if they are missing, starts MySQL, rebuilds the database from `sql/01` → `sql/07`, creates `.env` from `.env.example` (with a random `FLASK_SECRET_KEY`), creates `.venv` with `app/requirements.txt`, starts the web app and opens it in the browser.
+
+| System | How to run |
+|--------|------------|
+| Ubuntu, Debian (and Ubuntu-based systems such as Linux Mint) | `./start.sh` in a terminal |
+| macOS | Double-click `start.command` in Finder, or `./start.sh` in Terminal |
+| Windows 10 and 11 | Double-click `start.bat` |
+
+Other Linux systems (Arch, Fedora and others) are not supported by the scripts; follow the manual steps below there.
+
+- **What it installs:** on Ubuntu, `mysql-server` with `apt-get`; on Debian, MySQL 8.0 from Oracle's MySQL APT repository (Debian itself only ships MariaDB); on macOS, `mysql@8.4` and, if needed, Python 3.12 with Homebrew (Homebrew is installed first if it is missing); on Windows, Python 3.12 and MySQL with `winget`, plus a MySQL data folder in `C:\ProgramData\SE2230-MySQL` and the Windows service `SE2230MySQL` when no MySQL server is set up yet. It asks before installing anything on Linux and macOS, and Windows asks for administrator rights.
+- **Root password:** the script first tries to sign in as MySQL `root` without a password (`sudo mysql` on Ubuntu and Debian, an empty password on a new Homebrew or Windows server). Only if that fails does it ask for the root password. The password is not saved anywhere.
+- **Clean rebuild:** every run drops and recreates the database, so all data added in the app is lost. To keep the current database and only start the app, run `./start.sh --no-rebuild` or `start.bat -NoRebuild`.
+- **MariaDB:** the project needs MySQL 8. If MariaDB is installed, the scripts stop with a message instead of replacing it.
+- **Existing `.env`:** it is kept. If its `STUDENT_DB_PASSWORD` or `TEACHER_DB_PASSWORD` differ from the placeholders, the script sets the same passwords on `student_user` and `teacher_user` after `05_roles.sql`.
+
+The app runs on the first free port from 5000 (5050 on macOS) and stops with Ctrl+C. The script prints the address and the sample accounts. If a step fails, it stops with a message, and the MySQL output is in `setup.log` in the repository folder.
+
+### Manual setup
 
 **Requirements**
 
