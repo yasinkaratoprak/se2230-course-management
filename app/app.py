@@ -46,6 +46,8 @@ app.register_blueprint(auth_bp)
 #   roles  'S' and/or 'T': who sees the entry
 NAV_ITEMS = [
     {"label": "Courses", "path": "/courses", "roles": ("S", "T")},
+    {"label": "My grades", "path": "/my-grades", "roles": ("S",)},
+    {"label": "Discussions", "path": "/discussions", "roles": ("S", "T")},
 ]
 
 ROLE_NAMES = {"S": "Student", "T": "Teacher"}
@@ -179,7 +181,7 @@ def _default_poll_form():
 def _load_course_detail_data(cur, course, is_teacher):
     """Fetch assignments, teachers, students (teacher only) and polls for a course."""
     course_id = course["course_id"]
-    data = {"assignments": [], "students": [], "teachers": [], "polls": []}
+    data = {"assignments": [], "students": [], "not_enrolled": [], "teachers": [], "polls": []}
 
     cur.execute(
         "SELECT u.title, u.first_name, u.last_name "
@@ -211,6 +213,18 @@ def _load_course_detail_data(cur, course, is_teacher):
             (course_id,),
         )
         data["students"] = cur.fetchall()
+
+        # Students who can still be enrolled (enroll form).
+        cur.execute(
+            "SELECT u.user_id, u.student_no, u.first_name, u.last_name "
+            "FROM v_public_user u "
+            "WHERE u.user_type = 'S' AND NOT EXISTS ("
+            "    SELECT 1 FROM enrollment e "
+            "    WHERE e.student_id = u.user_id AND e.course_id = %s) "
+            "ORDER BY u.last_name, u.first_name",
+            (course_id,),
+        )
+        data["not_enrolled"] = cur.fetchall()
     else:
         # The student's own open assignments (view v_upcoming_deadlines).
         cur.execute(
@@ -299,23 +313,47 @@ def course_detail(course_id):
     )
 
 
+def _student_work(cur, course_id=None):
+    """The signed-in student's own work from sp_student_work.
+
+    student_role cannot read submission or grade directly (05_roles.sql),
+    so the student's submissions, grades and feedback come from this
+    definer procedure, which returns only the rows of the given student.
+    One row per published assignment of the student's courses
+    (course_id=None: every course).
+    """
+    cur.callproc("sp_student_work", (session["user_id"], course_id))
+    rows = cur.fetchall()
+    while cur.nextset():   # read the procedure's final status result
+        pass
+    return rows
+
+
 def _assignment_for_submit(cur, assignment_id):
     """The assignment with its course and the student's current submission."""
     cur.execute(
         "SELECT a.assignment_id, a.title, a.description, a.due_date, a.max_points, "
         "       a.published_at, a.due_date >= NOW() AND a.published_at <= NOW() AS is_open, "
         "       c.course_id, c.course_code, c.course_name, "
-        "       e.student_id IS NOT NULL AS is_enrolled, "
-        "       s.content AS current_content, "
-        "       COALESCE(s.updated_at, s.submitted_at) AS last_submitted_at "
+        "       e.student_id IS NOT NULL AS is_enrolled "
         "FROM assignment a "
         "JOIN course c ON c.course_id = a.course_id "
         "LEFT JOIN enrollment e ON e.course_id = a.course_id AND e.student_id = %s "
-        "LEFT JOIN submission s ON s.assignment_id = a.assignment_id AND s.student_id = %s "
         "WHERE a.assignment_id = %s",
-        (session["user_id"], session["user_id"], assignment_id),
+        (session["user_id"], assignment_id),
     )
-    return cur.fetchone()
+    assignment = cur.fetchone()
+    if assignment is None:
+        return None
+    mine = {}
+    if assignment["is_enrolled"]:
+        for row in _student_work(cur, assignment["course_id"]):
+            if row["assignment_id"] == assignment_id:
+                mine = row
+                break
+    assignment["current_content"] = mine.get("content")
+    assignment["last_submitted_at"] = mine.get("last_submitted_at")
+    return assignment
 
 
 @app.route("/assignments/<int:assignment_id>/submit", methods=["GET", "POST"])
@@ -369,6 +407,258 @@ def submit_assignment(assignment_id):
 
     return render_template("submit.html", assignment=assignment,
                            content=content, error=error)
+
+
+@app.route("/my-grades")
+@student_required
+def my_grades():
+    """Use case 6 (student side): the student's own grades and feedback.
+
+    Every published assignment of the student's courses with the student's
+    submission, score, feedback and grade discussions, grouped by course.
+    The rows come from sp_student_work, because student_role cannot read
+    submission or grade directly. ?course=<id> shows one course.
+    """
+    course_filter = request.args.get("course", type=int)
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            rows = _student_work(cur, course_filter)
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+    if course_filter is not None and not rows:
+        abort(404)
+
+    courses_by_id = {}
+    for row in rows:
+        course = courses_by_id.setdefault(row["course_id"], {
+            "course_id": row["course_id"],
+            "course_code": row["course_code"],
+            "course_name": row["course_name"],
+            "semester": row["semester"],
+            "assignments": [],
+        })
+        course["assignments"].append(row)
+    for course in courses_by_id.values():
+        graded = [a for a in course["assignments"] if a["grade_id"] is not None]
+        course["graded"] = len(graded)
+        course["submitted"] = sum(1 for a in course["assignments"] if a["submission_no"] is not None)
+        course["average_percent"] = (
+            round(sum(a["score_percent"] for a in graded) / len(graded), 1) if graded else None
+        )
+    return render_template("my_grades.html", courses=list(courses_by_id.values()),
+                           one_course=course_filter is not None)
+
+
+# ---------------------------------------------------------------------
+# Grade discussions (use case 4): a student asks about a grade or asks
+# for a regrade, the course's teachers answer, a teacher resolves it.
+# Students read and write only through definer procedures
+# (sp_student_threads, sp_thread_view, sp_open_thread, sp_post_message);
+# the triggers check BR7, BR8 and BR13.
+# ---------------------------------------------------------------------
+
+THREAD_TYPES = {"question": "Question", "regrade_request": "Regrade request"}
+
+TEACHER_THREADS_SQL = """
+    SELECT t.thread_id, t.subject, t.thread_type, t.status, t.opened_at, t.resolved_at,
+           a.assignment_id, a.title AS assignment_title,
+           c.course_id, c.course_code, c.course_name,
+           u.first_name, u.last_name, st.student_no,
+           (SELECT COUNT(*) FROM message m
+            WHERE m.thread_id = t.thread_id)            AS message_count,
+           (SELECT MAX(m.sent_at) FROM message m
+            WHERE m.thread_id = t.thread_id)            AS last_message_at,
+           (SELECT m.author_id FROM message m
+            WHERE m.thread_id = t.thread_id
+            ORDER BY m.message_no DESC LIMIT 1) = t.student_id AS student_wrote_last
+    FROM teaches tc
+    JOIN course c            ON c.course_id = tc.course_id
+    JOIN assignment a        ON a.course_id = c.course_id
+    JOIN grade g             ON g.assignment_id = a.assignment_id
+    JOIN discussion_thread t ON t.grade_id = g.grade_id
+    JOIN v_public_user u     ON u.user_id = t.student_id
+    JOIN student st          ON st.user_id = t.student_id
+    WHERE tc.teacher_id = %s
+    ORDER BY t.status = 'resolved', last_message_at DESC, t.thread_id DESC
+"""
+
+
+def _call_rows(cur, procedure, args):
+    """Run a stored procedure and return every result set it sends."""
+    cur.callproc(procedure, args)
+    results = [cur.fetchall()]
+    while cur.nextset():
+        results.append(cur.fetchall())
+    return results
+
+
+def _load_thread(cur, thread_id):
+    """The thread and its messages if the signed-in user may see them.
+
+    sp_thread_view returns nothing to anyone who is neither the thread's
+    student nor a teacher of its course; that answers 404 below, the same
+    as a thread that does not exist.
+    """
+    results = _call_rows(cur, "sp_thread_view", (thread_id, session["user_id"]))
+    if not results or not results[0]:
+        return None, []
+    return results[0][0], (results[1] if len(results) > 1 else [])
+
+
+@app.route("/discussions")
+@login_required
+def discussions():
+    """Use case 4: the student's own threads, or the threads of every
+    course the teacher teaches. Open threads come first."""
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            if session["user_type"] == "T":
+                cur.execute(TEACHER_THREADS_SQL, (session["user_id"],))
+                threads = cur.fetchall()
+            else:
+                threads = _call_rows(cur, "sp_student_threads", (session["user_id"],))[0]
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+    open_count = sum(1 for t in threads if t["status"] == "open")
+    return render_template("discussions.html", threads=threads, open_count=open_count,
+                           thread_types=THREAD_TYPES,
+                           is_teacher=session["user_type"] == "T")
+
+
+def _render_thread(thread_id, body="", error=None):
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            thread, messages = _load_thread(cur, thread_id)
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("discussions"))
+    if thread is None:
+        abort(404)
+    return render_template("thread.html", thread=thread, messages=messages,
+                           body=body, error=error, thread_types=THREAD_TYPES)
+
+
+@app.route("/discussions/<int:thread_id>")
+@login_required
+def thread_detail(thread_id):
+    return _render_thread(thread_id)
+
+
+@app.route("/discussions/<int:thread_id>/messages", methods=["POST"])
+@login_required
+def post_message(thread_id):
+    """Write a message. sp_post_message gives it the next message_no
+    (BR11); the triggers allow only the thread's student and the course's
+    teachers (BR8) and only while the thread is open (BR13)."""
+    body = request.form.get("body", "")
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            _call_rows(cur, "sp_post_message", (thread_id, session["user_id"], body))
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        error = db.db_error_message(err)
+        flash(error, "error")
+        return _render_thread(thread_id, body=body, error=error)
+    flash("Message sent.", "success")
+    return redirect(url_for("thread_detail", thread_id=thread_id) + "#latest")
+
+
+@app.route("/discussions/<int:thread_id>/resolve", methods=["POST"])
+@teacher_required
+def resolve_thread(thread_id):
+    """A teacher of the course marks the thread resolved. The UPDATE is
+    sent only after sp_thread_view has shown that this teacher teaches the
+    thread's course."""
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            thread, _ = _load_thread(cur, thread_id)
+            if thread is None or not thread["viewer_is_teacher"]:
+                conn.rollback()
+                abort(404)
+            cur.execute(
+                "UPDATE discussion_thread SET status = 'resolved', resolved_at = NOW() "
+                "WHERE thread_id = %s AND status = 'open'",
+                (thread_id,),
+            )
+            changed = cur.rowcount
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("thread_detail", thread_id=thread_id))
+    if changed:
+        flash("Thread marked as resolved. No new messages can be added.", "success")
+    else:
+        flash("This thread was already resolved.", "info")
+    return redirect(url_for("thread_detail", thread_id=thread_id))
+
+
+@app.route("/grades/<int:grade_id>/discussion", methods=["GET", "POST"])
+@student_required
+def open_thread(grade_id):
+    """A student opens a thread about one of their own grades.
+
+    sp_open_thread stores the thread and its first message in one
+    transaction; BR7 (own grade) and BR13 (one open thread per grade) come
+    from the triggers. If the grade already has an open thread, the
+    student is sent to it.
+    """
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            work = next((row for row in _student_work(cur)
+                         if row["grade_id"] == grade_id), None)
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("my_grades"))
+    if work is None:
+        abort(404)
+    if work["open_thread_id"] is not None:
+        return redirect(url_for("thread_detail", thread_id=work["open_thread_id"]))
+
+    form = {
+        "thread_type": "question",
+        "subject": f"Question about {work['assignment_title']}",
+        "body": "",
+    }
+    error = None
+    if request.method == "POST":
+        form = {key: request.form.get(key, "") for key in form}
+        if form["thread_type"] not in THREAD_TYPES:
+            form["thread_type"] = "question"
+        try:
+            with conn.cursor() as cur:
+                result = _call_rows(cur, "sp_open_thread",
+                                    (session["user_id"], grade_id, form["subject"],
+                                     form["thread_type"], form["body"]))
+            conn.commit()
+            thread_id = result[0][0]["thread_id"]
+            flash("Your message was sent to the course's teachers.", "success")
+            return redirect(url_for("thread_detail", thread_id=thread_id))
+        except pymysql.MySQLError as err:
+            conn.rollback()
+            error = db.db_error_message(err)
+            if "ck_thread_subject" in error:
+                error = "The subject must not be empty."
+            flash(error, "error")
+    return render_template("new_thread.html", work=work, form=form, error=error,
+                           thread_types=THREAD_TYPES)
 
 
 # ---------------------------------------------------------------------
@@ -728,6 +1018,177 @@ def remove_student(course_id, student_id):
         conn.rollback()
         flash(db.db_error_message(err), "error")
     return redirect(url_for("course_detail", course_id=course_id))
+
+
+# ---------------------------------------------------------------------
+# Creating courses and assignments, enrolling students (teachers)
+# ---------------------------------------------------------------------
+
+# Constraint names from 01_schema.sql and the text shown for each.
+CONSTRAINT_MESSAGES = {
+    "uq_course_offering": "This course code is already offered in that semester.",
+    "ck_course_code": "The course code must look like SE 2230: 2 to 4 capital letters, a space and 3 or 4 digits.",
+    "column 'course_code'": "The course code must look like SE 2230: 2 to 4 capital letters, a space and 3 or 4 digits.",
+    "ck_course_name": "The course name must not be empty.",
+    "column 'course_name'": "The course name can be at most 100 characters.",
+    "ck_course_semester": "The semester must look like 2026-2027 Spring.",
+    "uq_assignment_title": "This course already has an assignment with that title.",
+    "ck_assignment_title": "The title must not be empty.",
+    "column 'title'": "The title can be at most 150 characters.",
+    "ck_assignment_points": "Max points must be greater than 0.",
+    "column 'max_points'": "Max points must be a number below 10000 with at most two decimals.",
+    "ck_assignment_due": "The due date must be after the publish time (now).",
+    "fk_assignment_teaches": "You can only publish assignments in courses you teach.",
+    "enrollment.PRIMARY": "This student is already enrolled in the course.",
+    "fk_enrollment_student": "Choose a student from the list.",
+}
+
+
+def _friendly_db_error(err):
+    """The text for a constraint the user can fix, else the database message."""
+    message = db.db_error_message(err)
+    for name, text in CONSTRAINT_MESSAGES.items():
+        if name in message:
+            return text
+    return message
+
+
+def _semester_choices():
+    """The current academic year's three terms and the next Fall."""
+    today = datetime.now()
+    year = today.year if today.month >= 9 else today.year - 1
+    return [f"{year}-{year + 1} Fall", f"{year}-{year + 1} Spring",
+            f"{year}-{year + 1} Summer", f"{year + 1}-{year + 2} Fall"]
+
+
+@app.route("/courses/new", methods=["GET", "POST"])
+@teacher_required
+def create_course():
+    """A teacher creates a course offering and becomes its teacher.
+
+    sp_create_course inserts the course and the teaches row in one
+    transaction (BR12); teacher_role cannot insert either table directly.
+    """
+    semesters = _semester_choices()
+    form = {"course_code": "", "course_name": "", "semester": semesters[0]}
+    error = None
+    if request.method == "POST":
+        form = {key: request.form.get(key, "").strip() for key in form}
+        conn = db.get_db()
+        try:
+            with conn.cursor() as cur:
+                result = _call_rows(cur, "sp_create_course",
+                                    (session["user_id"], form["course_code"],
+                                     form["course_name"], form["semester"]))
+            conn.commit()
+            course_id = result[0][0]["course_id"]
+            flash(f"{form['course_code'].upper()} {form['course_name']} created. "
+                  "You are its teacher.", "success")
+            return redirect(url_for("course_detail", course_id=course_id))
+        except pymysql.MySQLError as err:
+            conn.rollback()
+            error = _friendly_db_error(err)
+            flash(error, "error")
+    return render_template("course_new.html", form=form, semesters=semesters, error=error)
+
+
+def _default_due_date():
+    """Two weeks from today at 23:59, for the datetime-local input."""
+    return (datetime.now() + timedelta(days=14)).strftime("%Y-%m-%dT23:59")
+
+
+@app.route("/courses/<int:course_id>/assignments/new", methods=["GET", "POST"])
+@teacher_required
+def create_assignment(course_id):
+    """A teacher of the course publishes an assignment.
+
+    The INSERT runs as teacher_user with published_by = the signed-in
+    teacher; fk_assignment_teaches makes sure they teach the course, and
+    the CHECK constraints check the title, max points and due date.
+    """
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            course = _course_for_user(cur, course_id)
+        conn.commit()
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(db.db_error_message(err), "error")
+        return redirect(url_for("courses"))
+    if course is None:
+        abort(404)
+
+    form = {"title": "", "description": "", "due_date": _default_due_date(), "max_points": "100"}
+    error = None
+    if request.method == "POST":
+        form = {key: request.form.get(key, "").strip() for key in form}
+        due_date = form["due_date"].replace("T", " ")
+        if len(due_date) == 16:
+            due_date += ":00"
+        try:
+            max_points = Decimal(form["max_points"])
+        except InvalidOperation:
+            max_points = None
+        if not form["due_date"]:
+            error = "Please choose a due date."
+        elif max_points is None:
+            error = "Max points must be a number, for example 100 or 12.5."
+        else:
+            try:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "INSERT INTO assignment "
+                        "(course_id, published_by, title, description, due_date, max_points) "
+                        "VALUES (%s, %s, %s, %s, %s, %s)",
+                        (course_id, session["user_id"], form["title"],
+                         form["description"] or None, due_date, max_points),
+                    )
+                conn.commit()
+                flash(f"{form['title']} published. Students of {course['course_code']} "
+                      "can submit until the due date.", "success")
+                return redirect(url_for("course_detail", course_id=course_id) + "#assignments")
+            except pymysql.MySQLError as err:
+                conn.rollback()
+                error = _friendly_db_error(err)
+        flash(error, "error")
+    return render_template("assignment_new.html", course=course, form=form, error=error)
+
+
+@app.route("/courses/<int:course_id>/students", methods=["POST"])
+@teacher_required
+def enroll_student(course_id):
+    """A teacher of the course enrolls a student (INSERT INTO enrollment)."""
+    student_id = request.form.get("student_id", type=int)
+    conn = db.get_db()
+    try:
+        with conn.cursor() as cur:
+            course = _course_for_user(cur, course_id)
+            if course is None:
+                conn.rollback()
+                abort(404)
+            student = None
+            if student_id is not None:
+                cur.execute(
+                    "SELECT first_name, last_name, student_no FROM v_public_user "
+                    "WHERE user_id = %s AND user_type = 'S'",
+                    (student_id,),
+                )
+                student = cur.fetchone()
+            if student is None:
+                conn.rollback()
+                flash("Choose a student from the list.", "error")
+                return redirect(url_for("course_detail", course_id=course_id) + "#students")
+            cur.execute(
+                "INSERT INTO enrollment (student_id, course_id) VALUES (%s, %s)",
+                (student_id, course_id),
+            )
+        conn.commit()
+        flash(f"Enrolled {student['first_name']} {student['last_name']} ({student['student_no']}) "
+              f"in {course['course_code']}.", "success")
+    except pymysql.MySQLError as err:
+        conn.rollback()
+        flash(_friendly_db_error(err), "error")
+    return redirect(url_for("course_detail", course_id=course_id) + "#students")
 
 
 @app.route("/style-guide")

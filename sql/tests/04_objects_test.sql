@@ -47,7 +47,9 @@ UNION ALL SELECT 'message',           COUNT(*) FROM message
 UNION ALL SELECT 'assignment',        COUNT(*) FROM assignment
 UNION ALL SELECT 'poll',              COUNT(*) FROM poll
 UNION ALL SELECT 'poll_option',       COUNT(*) FROM poll_option
-UNION ALL SELECT 'vote',              COUNT(*) FROM vote;
+UNION ALL SELECT 'vote',              COUNT(*) FROM vote
+UNION ALL SELECT 'course',            COUNT(*) FROM course
+UNION ALL SELECT 'teaches',           COUNT(*) FROM teaches;
 
 DROP PROCEDURE IF EXISTS tst_run;
 DROP PROCEDURE IF EXISTS tst_check;
@@ -204,6 +206,44 @@ CALL tst_check(56, 'sp_login runs with the privileges of its definer (SQL SECURI
      WHERE routine_schema = DATABASE() AND routine_name = 'sp_login'));
 
 -- ---------------------------------------------------------------------
+-- 4c. A student's own work sp_student_work (Phase 4)
+-- ---------------------------------------------------------------------
+-- Sample result for the report: student 21's assignments in course 1 with
+-- the student's own submission, score and feedback. student_role has no
+-- SELECT on submission or grade; tests/05_roles_test.sh checks that.
+
+CALL sp_student_work(21, 1);
+
+CALL tst_check(57, 'sp_student_work runs with the privileges of its definer (SQL SECURITY DEFINER)',
+    (SELECT security_type = 'DEFINER' FROM information_schema.routines
+     WHERE routine_schema = DATABASE() AND routine_name = 'sp_student_work'));
+CALL tst_run(58, 'sp_student_work returns every enrolled course when p_course_id is NULL',
+    'OK', 'CALL sp_student_work(21, NULL)');
+
+-- ---------------------------------------------------------------------
+-- 4d. Course creation sp_create_course (Phase 4, BR12)
+-- ---------------------------------------------------------------------
+
+CALL tst_check(75, 'sp_create_course runs with the privileges of its definer (SQL SECURITY DEFINER)',
+    (SELECT security_type FROM information_schema.routines
+     WHERE routine_schema = DATABASE() AND routine_name = 'sp_create_course') = 'DEFINER');
+CALL tst_run(76, 'sp_create_course: teacher 1 creates ZZ 9001 in 2026-2027 Spring',
+    'OK', 'CALL sp_create_course(1, ''zz 9001'', ''Test Course'', ''2026-2027 Spring'')');
+CALL tst_check(77, 'sp_create_course (BR12): the course and its teaches row were stored together',
+    (SELECT COUNT(*) FROM course c JOIN teaches t ON t.course_id = c.course_id
+     WHERE c.course_code = 'ZZ 9001' AND c.semester = '2026-2027 Spring' AND t.teacher_id = 1) = 1);
+CALL tst_run(78, 'sp_create_course: the same code in the same semester is rejected',
+    'Duplicate entry', 'CALL sp_create_course(18, ''ZZ 9001'', ''Again'', ''2026-2027 Spring'')');
+CALL tst_run(79, 'sp_create_course: a malformed semester is rejected (ck_course_semester)',
+    'Check constraint', 'CALL sp_create_course(1, ''ZZ 9002'', ''Test'', ''Spring 2027'')');
+CALL tst_run(80, 'sp_create_course (BR12): a student cannot create a course',
+    'BR12', 'CALL sp_create_course(51, ''ZZ 9003'', ''Test'', ''2026-2027 Spring'')');
+CALL tst_check(81, 'sp_create_course: failed calls left no course and no teaches row',
+    (SELECT COUNT(*) FROM course WHERE course_code IN ('ZZ 9002', 'ZZ 9003')) = 0
+    AND (SELECT COUNT(*) FROM teaches t JOIN course c ON c.course_id = t.course_id
+         WHERE c.course_code = 'ZZ 9001') = 1);
+
+-- ---------------------------------------------------------------------
 -- 5. Submission triggers (BR2, BR3, BR4)
 -- ---------------------------------------------------------------------
 
@@ -318,6 +358,65 @@ CALL tst_run(49, 'BR7: the student of a thread cannot be changed',
     'BR7', CONCAT('UPDATE discussion_thread SET student_id = 52 WHERE thread_id = ', @tst_thread));
 
 -- ---------------------------------------------------------------------
+-- 7b. Discussion procedures (Phase 4): sp_open_thread, sp_post_message,
+--     sp_thread_view, sp_student_threads
+-- ---------------------------------------------------------------------
+
+-- Sample results: student 21's threads and one thread with its messages.
+CALL sp_student_threads(21);
+CALL sp_thread_view(1, 21);
+
+CALL tst_check(59, 'The four discussion procedures run with the privileges of their definer',
+    (SELECT COUNT(*) FROM information_schema.routines
+     WHERE routine_schema = DATABASE()
+       AND routine_name IN ('sp_open_thread', 'sp_post_message', 'sp_thread_view', 'sp_student_threads')
+       AND security_type = 'DEFINER') = 4);
+CALL tst_run(60, 'sp_open_thread (BR7): student 52 cannot open a thread on student 51''s grade',
+    'BR7', CONCAT('CALL sp_open_thread(52, ', @tst_grade, ', ''Question'', ''question'', ''Why?'')'));
+CALL tst_run(61, 'sp_open_thread (BR13): the follow-up thread from test 47 is still open',
+    'BR13', CONCAT('CALL sp_open_thread(51, ', @tst_grade, ', ''Question'', ''question'', ''Why?'')'));
+CALL tst_check(62, 'sp_open_thread: a failed call leaves no thread behind (rollback)',
+    (SELECT COUNT(*) FROM discussion_thread WHERE grade_id = @tst_grade) = 2);
+
+UPDATE discussion_thread SET status = 'resolved', resolved_at = NOW()
+WHERE grade_id = @tst_grade AND status = 'open';
+
+CALL tst_run(63, 'sp_open_thread: an empty first message is rejected',
+    'The first message must not be empty',
+    CONCAT('CALL sp_open_thread(51, ', @tst_grade, ', ''Question'', ''question'', ''   '')'));
+CALL tst_run(64, 'sp_open_thread: the owner opens a thread with its first message',
+    'OK', CONCAT('CALL sp_open_thread(51, ', @tst_grade,
+                 ', ''Part 3 feedback'', ''question'', ''Which part of 3 was missing?'')'));
+SET @tst_thread2 = (SELECT MAX(thread_id) FROM discussion_thread WHERE grade_id = @tst_grade);
+CALL tst_check(65, 'sp_open_thread: the thread is open and has message 1 by the student',
+    (SELECT status = 'open' FROM discussion_thread WHERE thread_id = @tst_thread2)
+    AND (SELECT COUNT(*) FROM message
+         WHERE thread_id = @tst_thread2 AND message_no = 1 AND author_id = 51) = 1);
+CALL tst_run(66, 'sp_post_message: co-teacher 18 answers',
+    'OK', CONCAT('CALL sp_post_message(', @tst_thread2, ', 18, ''The diagram for part 3.'')'));
+CALL tst_run(67, 'sp_post_message: the student writes again',
+    'OK', CONCAT('CALL sp_post_message(', @tst_thread2, ', 51, ''Thank you.'')'));
+CALL tst_check(68, 'sp_post_message (BR11): messages are numbered 1, 2, 3 in the thread',
+    (SELECT GROUP_CONCAT(message_no ORDER BY message_no) FROM message
+     WHERE thread_id = @tst_thread2) = '1,2,3');
+CALL tst_run(69, 'sp_post_message (BR8): teacher 4 does not teach the course',
+    'BR8', CONCAT('CALL sp_post_message(', @tst_thread2, ', 4, ''Hello'')'));
+CALL tst_run(70, 'sp_post_message (BR8): another student cannot write',
+    'BR8', CONCAT('CALL sp_post_message(', @tst_thread2, ', 52, ''Hello'')'));
+CALL tst_run(71, 'sp_post_message: an empty message is rejected',
+    'The message must not be empty', CONCAT('CALL sp_post_message(', @tst_thread2, ', 51, '''')'));
+CALL tst_run(72, 'sp_post_message: a thread that does not exist is rejected',
+    'Discussion thread does not exist', 'CALL sp_post_message(999999, 51, ''Hello'')');
+
+UPDATE discussion_thread SET status = 'resolved', resolved_at = NOW()
+WHERE thread_id = @tst_thread2;
+
+CALL tst_run(73, 'sp_post_message (BR13): no message in a resolved thread',
+    'BR13', CONCAT('CALL sp_post_message(', @tst_thread2, ', 51, ''One more thing'')'));
+CALL tst_check(74, 'sp_post_message: the failed calls added no message',
+    (SELECT COUNT(*) FROM message WHERE thread_id = @tst_thread2) = 3);
+
+-- ---------------------------------------------------------------------
 -- 8. Vote trigger (BR9)
 -- ---------------------------------------------------------------------
 
@@ -352,6 +451,7 @@ WHERE g.assignment_id = 9001;
 DELETE FROM grade WHERE assignment_id = 9001;
 DELETE FROM assignment WHERE assignment_id = 9001;   -- cascades to its submissions
 DELETE FROM poll WHERE poll_id = 9001;               -- cascades to options and votes
+DELETE FROM course WHERE course_code LIKE 'ZZ 9%';   -- cascades to teaches
 
 CALL tst_check(55, 'Clean-up: every table has the same row count as before the tests',
     (SELECT COUNT(*) FROM tst_counts_before b
@@ -365,6 +465,8 @@ CALL tst_check(55, 'Clean-up: every table has the same row count as before the t
          WHEN 'poll'              THEN (SELECT COUNT(*) FROM poll)
          WHEN 'poll_option'       THEN (SELECT COUNT(*) FROM poll_option)
          WHEN 'vote'              THEN (SELECT COUNT(*) FROM vote)
+         WHEN 'course'            THEN (SELECT COUNT(*) FROM course)
+         WHEN 'teaches'           THEN (SELECT COUNT(*) FROM teaches)
      END) = 0);
 
 -- ---------------------------------------------------------------------

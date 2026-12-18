@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}New assignment · {{ course.course_code }}{% endblock %}
+{% block breadcrumb %}
+<a href="{{ url_for('courses') }}">Courses</a><span class="sep">/</span>
+<a href="{{ url_for('course_detail', course_id=course.course_id) }}">{{ course.course_code }}</a><span class="sep">/</span>
+<span aria-current="page">New assignment</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>New assignment</h1>
+    <p class="subtitle">{{ course.course_code }} {{ course.course_name }} · {{ course.semester }} · {{ course.student_count }} student{{ 's' if course.student_count != 1 }}</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-body">
+    <form class="form form-wide" method="post">
+      <div class="field">
+        <label for="title">Title <span class="required">*</span></label>
+        <input type="text" id="title" name="title" maxlength="150" value="{{ form.title }}">
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="5">{{ form.description }}</textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="due_date">Due date <span class="required">*</span></label>
+          <input type="datetime-local" id="due_date" name="due_date" value="{{ form.due_date }}">
+        </div>
+        <div class="field">
+          <label for="max_points">Max points <span class="required">*</span></label>
+          <input type="number" id="max_points" name="max_points" min="0.01" step="0.01" value="{{ form.max_points }}">
+        </div>
+      </div>
+      {% if error %}<p class="error-text">{{ error }}</p>
+      {% else %}<p class="hint">The assignment is published now; students can submit until the due date.</p>{% endif %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Publish assignment</button>
+        <a class="btn btn-secondary" href="{{ url_for('course_detail', course_id=course.course_id) }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

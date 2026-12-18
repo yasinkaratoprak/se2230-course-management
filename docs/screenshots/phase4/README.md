@@ -54,3 +54,21 @@ Captured on 17 December 2026 in headless Microsoft Edge at 1366 px width, with t
 | [19_student_vote_br9_rejected.png](19_student_vote_br9_rejected.png) | Submitting a vote to closed poll #1: `trg_vote_before_insert` raises `BR9`, the app rolls back and flashes the error |
 | [20_student_vote_success.png](20_student_vote_success.png) | Casting a vote on the open poll (`INSERT INTO vote`): `v_poll_results` updates to `1` vote (`100.0%`) and marks the choice with `Your vote` |
 | [21_teacher_remove_student.png](21_teacher_remove_student.png) | Teacher removes İrem Coşar from SE 2230 (`DELETE FROM enrollment`): the confirmation dialog is accepted, the row is deleted, and the student count drops from 32 to 31 |
+
+## Student grades, grade discussions, course and assignment creation
+
+Rendered from the pages the Flask app in `app/` returns (HTML and `app/static/style.css`, printed with WeasyPrint at 1366 px width instead of a browser), on a clean MySQL 8.0.46 server after `01` → `07`.
+
+| Image | What it shows |
+|-------|---------------|
+| [22_student_my_grades.png](22_student_my_grades.png) | `/my-grades` as student Ahmet Yılmaz (`student_user`): every published assignment of his six course offerings with his own status, score, percentage and feedback, from `sp_student_work` (`student_role` has no SELECT on `submission` or `grade`); each graded row links to “Ask about this grade” |
+| [23_student_ask_about_grade.png](23_student_ask_about_grade.png) | `/grades/1/discussion` as Ahmet Yılmaz: his ER Diagram score (61 / 100) and feedback, and the form for a question or regrade request |
+| [24_student_thread_opened.png](24_student_thread_opened.png) | After sending a regrade request: `sp_open_thread` stored the thread and message 1 in one transaction; the thread is `Open` and the student can reply |
+| [25_teacher_discussions.png](25_teacher_discussions.png) | `/discussions` as teacher Ayşe Demir (`teacher_user`): threads of the courses she teaches, open first; the new request shows `Needs reply` because the student wrote last |
+| [26_teacher_thread_reply.png](26_teacher_thread_reply.png) | The teacher answers: `sp_post_message` gives the reply `message_no` 2 (BR11); the page offers “Mark as resolved” and a link to the assignment's grades |
+| [27_student_resolved_br13.png](27_student_resolved_br13.png) | After the teacher resolved the thread, the student tries to write again: `trg_message_before_insert` raises `BR13`, the app rolls back and shows the error; the reply form is gone |
+| [28_teacher_new_course.png](28_teacher_new_course.png) | `/courses/new` as teacher Ayşe Demir: she tries to open SE 2230 again in 2026-2027 Fall; `sp_create_course` hits `uq_course_offering`, rolls back and the app shows the error next to the field |
+| [29_teacher_course_created.png](29_teacher_course_created.png) | After creating SE 4410 Advanced Database Topics for 2026-2027 Spring: `sp_create_course` inserted the course and her `teaches` row in one transaction (BR12), so she lands on its course page as its teacher |
+| [30_teacher_assignment_due_rejected.png](30_teacher_assignment_due_rejected.png) | `/courses/<id>/assignments/new` with a due date in the past: `trg_assignment_before_insert` raises `BR7` and the form keeps what she typed |
+| [31_teacher_assignment_published.png](31_teacher_assignment_published.png) | The same assignment with a due date of 20 Jan 2027: it is published with `published_by` from the session and appears as `Open` on the course page |
+| [32_teacher_student_enrolled.png](32_teacher_student_enrolled.png) | The teacher enrolls Ahmet Yılmaz from the “Enroll a student” list, which shows only students who are not in the course yet; the student list and the submitted count update |
