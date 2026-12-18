@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}New course{% endblock %}
+{% block breadcrumb %}
+<a href="{{ url_for('courses') }}">Courses</a><span class="sep">/</span>
+<span aria-current="page">New course</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>New course</h1>
+    <p class="subtitle">You become the teacher of the new course. You can then publish assignments and enroll students.</p>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-body">
+    <form class="form" method="post">
+      <div class="field-row">
+        <div class="field{{ ' has-error' if error and 'code' in error }}">
+          <label for="course_code">Course code <span class="required">*</span></label>
+          <input type="text" id="course_code" name="course_code" maxlength="10" value="{{ form.course_code }}" placeholder="SE 2230">
+        </div>
+        <div class="field">
+          <label for="semester">Semester <span class="required">*</span></label>
+          <select id="semester" name="semester">
+            {% for sem in semesters %}
+            <option value="{{ sem }}"{{ ' selected' if form.semester == sem }}>{{ sem }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="field{{ ' has-error' if error }}">
+        <label for="course_name">Course name <span class="required">*</span></label>
+        <input type="text" id="course_name" name="course_name" maxlength="100" value="{{ form.course_name }}" placeholder="Database Systems">
+        {% if error %}<p class="error-text">{{ error }}</p>
+        {% else %}<p class="hint">A course code can be offered once per semester.</p>{% endif %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Create course</button>
+        <a class="btn btn-secondary" href="{{ url_for('courses') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

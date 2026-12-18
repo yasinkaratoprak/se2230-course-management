@@ -78,8 +78,8 @@ A CHECK constraint can only read the row being written, and MySQL does not suppo
 | BR8 | A message author is the thread's student or a teacher of the course | Needs several tables | `trg_message_before_insert` |
 | BR9 | Only an enrolled student votes, and only while the poll is open | Needs `enrollment` and `poll` dates | `trg_vote_before_insert` |
 | BR10 | A poll has at least two options | Counts rows in another table | Application transaction that creates the poll and its options (Phase 4) |
-| BR11 | `submission_no` and `message_no` are the next number for their owner | Depends on other rows of the same owner | `sp_submit_assignment` for `submission_no` (locks the assignment row); the application for `message_no` (Phase 4) |
-| BR12 | Every course has at least one teacher (requirement R3) | Needs a row in `teaches` for every `course` row | Application transaction that inserts the course and the creator's `teaches` row (Phase 4) |
+| BR11 | `submission_no` and `message_no` are the next number for their owner | Depends on other rows of the same owner | `sp_submit_assignment` for `submission_no` (locks the assignment row); `sp_post_message` for `message_no` (locks the thread row, Phase 4) |
+| BR12 | Every course has at least one teacher (requirement R3) | Needs a row in `teaches` for every `course` row | `sp_create_course` (`sql/04_objects.sql`) inserts the course and the creator's `teaches` row in one transaction; `teacher_role` has no direct INSERT on `course` or `teaches` |
 | BR13 | A grade has at most one open thread at a time, and no message is added to a resolved thread (assumption 8) | Depends on other rows of `discussion_thread` and on the thread's status | `trg_thread_before_insert`, `trg_thread_before_update`, `trg_message_before_insert` |
 | BR14 | A cast vote cannot be changed or withdrawn (assumption 10) | A CHECK cannot compare a row with its previous value | No UPDATE or DELETE privilege on `vote` for the application roles (`sql/05_roles.sql`) |
 

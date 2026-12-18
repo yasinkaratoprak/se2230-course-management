@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Discussions{% endblock %}
+{% block breadcrumb %}<span aria-current="page">Discussions</span>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Discussions</h1>
+    {% if is_teacher %}
+    <p class="subtitle">Questions and regrade requests from students in the courses you teach. {{ open_count }} open.</p>
+    {% else %}
+    <p class="subtitle">Questions and regrade requests you sent about your grades. Start one from <a href="{{ url_for('my_grades') }}">My grades</a>.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if threads %}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Subject</th>
+        {% if is_teacher %}<th>Student</th>{% endif %}
+        <th>Course</th>
+        <th>Assignment</th>
+        <th class="num">Messages</th>
+        <th>Last message</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in threads %}
+      <tr>
+        <td>
+          <a href="{{ url_for('thread_detail', thread_id=t.thread_id) }}">{{ t.subject }}</a>
+          <div class="muted small">{{ thread_types.get(t.thread_type, t.thread_type) }}</div>
+        </td>
+        {% if is_teacher %}
+        <td>{{ t.first_name }} {{ t.last_name }} <div class="muted small">{{ t.student_no }}</div></td>
+        {% endif %}
+        <td><a href="{{ url_for('course_detail', course_id=t.course_id) }}">{{ t.course_code }}</a></td>
+        <td>{{ t.assignment_title }}</td>
+        <td class="num">{{ t.message_count }}</td>
+        <td>{{ t.last_message_at|datetime }}</td>
+        <td>
+          {% if t.status == 'resolved' %}
+            <span class="badge badge-neutral">Resolved</span>
+          {% elif is_teacher and t.student_wrote_last %}
+            <span class="badge badge-warning">Needs reply</span>
+          {% else %}
+            <span class="badge badge-success">Open</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="panel">
+  <div class="empty-state">
+    <p class="empty-title">No discussions yet</p>
+    {% if is_teacher %}
+    <p>When a student asks about a grade in one of your courses, the thread appears here.</p>
+    {% else %}
+    <p>To ask about a grade or request a regrade, open <a href="{{ url_for('my_grades') }}">My grades</a> and choose “Ask about this grade”.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
