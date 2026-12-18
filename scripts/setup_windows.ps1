@@ -3,9 +3,11 @@
 # sql/01-07, prepares .env and .venv and starts the web app. Double-click
 # start.bat in the repository folder, or run:
 #   powershell -ExecutionPolicy Bypass -File scripts\setup_windows.ps1 [-NoRebuild]
+# reset.bat runs it with -ResetOnly: rebuild the database and stop.
 # Run it again at any time for a clean rebuild.
 param(
     [switch]$NoRebuild,
+    [switch]$ResetOnly,
     [switch]$InitMySQL,
     [string]$StartService,
     [string]$MySQLBin
@@ -153,5 +155,6 @@ if (-not (Test-MySQLUp)) {
 # ------------------------------------------------ the rest
 $helperArgs = @((Join-Path $Root 'scripts\setup_app.py'), '--mysql-bin', $MySQL)
 if ($NoRebuild) { $helperArgs += '--no-rebuild' }
+if ($ResetOnly) { $helperArgs += '--rebuild-only' }
 & $Python @helperArgs
 exit $LASTEXITCODE

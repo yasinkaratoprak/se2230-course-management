@@ -172,6 +172,7 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 ├── start.sh              # Ubuntu, Debian, macOS: runs the right setup script
 ├── start.command         # macOS: double-click in Finder
 ├── start.bat             # Windows: double-click
+├── reset.bat             # Windows: rebuild the database only (asks first)
 ├── .env.example          # Template for database connection settings
 ├── .gitattributes        # Line endings for the start scripts
 ├── .gitignore
@@ -194,7 +195,7 @@ Other Linux systems (Arch, Fedora and others) are not supported by the scripts; 
 
 - **What it installs:** on Ubuntu, `mysql-server` with `apt-get`; on Debian, MySQL 8.0 from Oracle's MySQL APT repository (Debian itself only ships MariaDB); on macOS, `mysql@8.4` and, if needed, Python 3.12 with Homebrew (Homebrew is installed first if it is missing); on Windows, Python 3.12 and MySQL with `winget`, plus a MySQL data folder in `C:\ProgramData\SE2230-MySQL` and the Windows service `SE2230MySQL` when no MySQL server is set up yet. It asks before installing anything on Linux and macOS, and Windows asks for administrator rights.
 - **Root password:** the script first tries to sign in as MySQL `root` without a password (`sudo mysql` on Ubuntu and Debian, an empty password on a new Homebrew or Windows server). Only if that fails does it ask for the root password. The password is not saved anywhere.
-- **Clean rebuild:** every run drops and recreates the database, so all data added in the app is lost. To keep the current database and only start the app, run `./start.sh --no-rebuild` or `start.bat -NoRebuild`.
+- **Clean rebuild:** every run drops and recreates the database, so all data added in the app is lost. To keep the current database and only start the app, run `./start.sh --no-rebuild` or `start.bat -NoRebuild`. On Windows, `reset.bat` does only the rebuild: it asks for confirmation, drops and recreates the database from `sql/01` → `sql/07` and stops without starting the app.
 - **MariaDB:** the project needs MySQL 8. If MariaDB is installed, the scripts stop with a message instead of replacing it.
 - **Existing `.env`:** it is kept. If its `STUDENT_DB_PASSWORD` or `TEACHER_DB_PASSWORD` differ from the placeholders, the script sets the same passwords on `student_user` and `teacher_user` after `05_roles.sql`.
 
