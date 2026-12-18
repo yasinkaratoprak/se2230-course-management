@@ -6,6 +6,10 @@ Project topic **9.3**: a subset of a course-management system covering assignmen
 
 The instructor has approved the project and the six core use cases below.
 
+## Live Demo
+
+The web application runs at **https://se2230.yasinkaratoprak.com**. Sign in with any of the [demo accounts](#demo-accounts). The live database is reset to the sample data every night at 00:00 (Turkey time, UTC+3), so anything added during the day is removed.
+
 ## Getting Started After Cloning
 
 ```bash
@@ -62,7 +66,7 @@ The project context travels with the repository. Agent-specific global plugins a
 | 1. Requirements and ER design | 28 November 2026 | Done |
 | 2. Relational schema and normalization | 5 December 2026 | Done |
 | 3. SQL layer | 12 December 2026 | Done |
-| 4. Application, report and demo | 19 December 2026 | Application done; report and demo to come |
+| 4. Application, report and demo | 19 December 2026 | Application done and [live](#live-demo); report and demo to come |
 
 ### Phase 1: Requirements and ER design
 
@@ -195,7 +199,7 @@ Other Linux systems (Arch, Fedora and others) are not supported by the scripts; 
 
 - **What it installs:** on Ubuntu, `mysql-server` with `apt-get`; on Debian, MySQL 8.0 from Oracle's MySQL APT repository (Debian itself only ships MariaDB); on macOS, `mysql@8.4` and, if needed, Python 3.12 with Homebrew (Homebrew is installed first if it is missing); on Windows, Python 3.12 and MySQL with `winget`, plus a MySQL data folder in `C:\ProgramData\SE2230-MySQL` and the Windows service `SE2230MySQL` when no MySQL server is set up yet. It asks before installing anything on Linux and macOS, and Windows asks for administrator rights.
 - **Root password:** the script first tries to sign in as MySQL `root` without a password (`sudo mysql` on Ubuntu and Debian, an empty password on a new Homebrew or Windows server). Only if that fails does it ask for the root password. The password is not saved anywhere.
-- **Clean rebuild:** every run drops and recreates the database, so all data added in the app is lost. To keep the current database and only start the app, run `./start.sh --no-rebuild` or `start.bat -NoRebuild`. On Windows, `reset.bat` does only the rebuild: it asks for confirmation, drops and recreates the database from `sql/01` → `sql/07` and stops without starting the app.
+- **Clean rebuild:** every run drops and recreates the database, so all data added in the app is lost. To keep the current database and only start the app, run `./start.sh --no-rebuild` or `start.bat -NoRebuild`. To only rebuild the database without starting the app, run `./start.sh --rebuild-only` on Linux or macOS, or `reset.bat` on Windows (it asks for confirmation first).
 - **MariaDB:** the project needs MySQL 8. If MariaDB is installed, the scripts stop with a message instead of replacing it.
 - **Existing `.env`:** it is kept. If its `STUDENT_DB_PASSWORD` or `TEACHER_DB_PASSWORD` differ from the placeholders, the script sets the same passwords on `student_user` and `teacher_user` after `05_roles.sql`.
 
@@ -272,16 +276,9 @@ cd app
 flask run
 ```
 
-Open http://127.0.0.1:5000 and sign in with one of the sample accounts from `02_data.sql`. On macOS, port 5000 is often taken by the AirPlay Receiver (System Settings → General → AirDrop & Handoff); in that case run `flask run --port 5050` and open http://127.0.0.1:5050 instead.
+Open http://127.0.0.1:5000 and sign in with one of the [demo accounts](#demo-accounts). On macOS, port 5000 is often taken by the AirPlay Receiver (System Settings → General → AirDrop & Handoff); in that case run `flask run --port 5050` and open http://127.0.0.1:5050 instead.
 
-| Role | E-mail address | Password |
-|------|----------------|----------|
-| Teacher | `ayse.demir@uni.example.edu` | `sample-user-01` |
-| Student | `ahmet.yilmaz@stu.example.edu` | `sample-user-21` |
-
-On a clean database, Ahmet Yılmaz can submit and vote in SE 2230: the assignment Normalization Report (due 11 January 2027) is open and not submitted, and the poll “Which topic should the final review session cover?” (closes 15 January 2027) is open with no votes yet.
-
-These are sample-data passwords only. A teacher's pages use `teacher_user` and a student's pages use `student_user`, so the database grants from `05_roles.sql` apply to everything the app does.
+A teacher's pages use `teacher_user` and a student's pages use `student_user`, so the database grants from `05_roles.sql` apply to everything the app does.
 
 **Writing pages (for the team)**
 
@@ -292,6 +289,74 @@ These are sample-data passwords only. A teacher's pages use `teacher_user` and a
 - Use the classes from `style.css` instead of new CSS. Sign in and open `/style-guide` to see every component (tables, badges, buttons, forms, flash messages, empty state) next to the HTML that produces it.
 
 `.env` is listed in `.gitignore`, so never commit real credentials.
+
+## Demo Accounts
+
+Every account in `sql/02_data.sql` can sign in, both on the [live demo](#live-demo) and on a local database built from `sql/01` → `sql/07`. The passwords are sample data only; the database stores their SHA-256 hashes.
+
+For a quick demo, sign in as **Ayşe Demir** (teacher of SE 2230) and **Ahmet Yılmaz** (student in SE 2230). On a clean database, Ahmet can submit and vote in SE 2230: the assignment Normalization Report (due 11 January 2027) is open and not submitted, and the poll “Which topic should the final review session cover?” (closes 15 January 2027) is open with no votes yet.
+
+**Teachers (20)**
+
+| # | Name | E-mail address | Password |
+|---|------|----------------|----------|
+| 1 | Ayşe Demir | `ayse.demir@uni.example.edu` | `sample-user-01` |
+| 2 | Mehmet Kaya | `mehmet.kaya@uni.example.edu` | `sample-user-02` |
+| 3 | Elif Şahin | `elif.sahin@uni.example.edu` | `sample-user-03` |
+| 4 | Burak Yıldız | `burak.yildiz@uni.example.edu` | `sample-user-04` |
+| 5 | Zeynep Arslan | `zeynep.arslan@uni.example.edu` | `sample-user-05` |
+| 6 | Can Öztürk | `can.ozturk@uni.example.edu` | `sample-user-06` |
+| 7 | Selin Aydın | `selin.aydin@uni.example.edu` | `sample-user-07` |
+| 8 | Emre Çelik | `emre.celik@uni.example.edu` | `sample-user-08` |
+| 9 | Deniz Koç | `deniz.koc@uni.example.edu` | `sample-user-09` |
+| 10 | Gizem Polat | `gizem.polat@uni.example.edu` | `sample-user-10` |
+| 11 | Serkan Güler | `serkan.guler@uni.example.edu` | `sample-user-11` |
+| 12 | Esra Özkan | `esra.ozkan@uni.example.edu` | `sample-user-12` |
+| 13 | Murat Acar | `murat.acar@uni.example.edu` | `sample-user-13` |
+| 14 | Nihan Eren | `nihan.eren@uni.example.edu` | `sample-user-14` |
+| 15 | Tarık Ateş | `tarik.ates@uni.example.edu` | `sample-user-15` |
+| 16 | Seda Karakaya | `seda.karakaya@uni.example.edu` | `sample-user-16` |
+| 17 | Barış Önal | `baris.onal@uni.example.edu` | `sample-user-17` |
+| 18 | Kerem Erdoğan | `kerem.erdogan@uni.example.edu` | `sample-user-18` |
+| 19 | Ece Kurt | `ece.kurt@uni.example.edu` | `sample-user-19` |
+| 20 | Onur Aksoy | `onur.aksoy@uni.example.edu` | `sample-user-20` |
+
+**Students (32)**
+
+| # | Name | E-mail address | Password |
+|---|------|----------------|----------|
+| 21 | Ahmet Yılmaz | `ahmet.yilmaz@stu.example.edu` | `sample-user-21` |
+| 22 | Büşra Doğan | `busra.dogan@stu.example.edu` | `sample-user-22` |
+| 23 | Cem Kılıç | `cem.kilic@stu.example.edu` | `sample-user-23` |
+| 24 | Derya Aslan | `derya.aslan@stu.example.edu` | `sample-user-24` |
+| 25 | Efe Çetin | `efe.cetin@stu.example.edu` | `sample-user-25` |
+| 26 | Fulya Kara | `fulya.kara@stu.example.edu` | `sample-user-26` |
+| 27 | Gökhan Koçak | `gokhan.kocak@stu.example.edu` | `sample-user-27` |
+| 28 | Hande Kurtuluş | `hande.kurtulus@stu.example.edu` | `sample-user-28` |
+| 29 | İlker Özdemir | `ilker.ozdemir@stu.example.edu` | `sample-user-29` |
+| 30 | Melis Şimşek | `melis.simsek@stu.example.edu` | `sample-user-30` |
+| 31 | Kaan Avcı | `kaan.avci@stu.example.edu` | `sample-user-31` |
+| 32 | Leyla Tekin | `leyla.tekin@stu.example.edu` | `sample-user-32` |
+| 33 | Mert Ünal | `mert.unal@stu.example.edu` | `sample-user-33` |
+| 34 | Nazlı Güneş | `nazli.gunes@stu.example.edu` | `sample-user-34` |
+| 35 | Ozan Bulut | `ozan.bulut@stu.example.edu` | `sample-user-35` |
+| 36 | Pelin Korkmaz | `pelin.korkmaz@stu.example.edu` | `sample-user-36` |
+| 37 | Rıza Taş | `riza.tas@stu.example.edu` | `sample-user-37` |
+| 38 | Sena Yazıcı | `sena.yazici@stu.example.edu` | `sample-user-38` |
+| 39 | Tolga Uçar | `tolga.ucar@stu.example.edu` | `sample-user-39` |
+| 40 | Umut Karaca | `umut.karaca@stu.example.edu` | `sample-user-40` |
+| 41 | Volkan Yalçın | `volkan.yalcin@stu.example.edu` | `sample-user-41` |
+| 42 | Yağmur Erdem | `yagmur.erdem@stu.example.edu` | `sample-user-42` |
+| 43 | Zehra Bozkurt | `zehra.bozkurt@stu.example.edu` | `sample-user-43` |
+| 44 | Arda Tunç | `arda.tunc@stu.example.edu` | `sample-user-44` |
+| 45 | Berk Sezer | `berk.sezer@stu.example.edu` | `sample-user-45` |
+| 46 | Ceren Akın | `ceren.akin@stu.example.edu` | `sample-user-46` |
+| 47 | Doruk Işık | `doruk.isik@stu.example.edu` | `sample-user-47` |
+| 48 | Ebru Altun | `ebru.altun@stu.example.edu` | `sample-user-48` |
+| 49 | Furkan Keskin | `furkan.keskin@stu.example.edu` | `sample-user-49` |
+| 50 | Gül Duman | `gul.duman@stu.example.edu` | `sample-user-50` |
+| 51 | Hakan Sarı | `hakan.sari@stu.example.edu` | `sample-user-51` |
+| 52 | İrem Coşar | `irem.cosar@stu.example.edu` | `sample-user-52` |
 
 ## Git Workflow
 
