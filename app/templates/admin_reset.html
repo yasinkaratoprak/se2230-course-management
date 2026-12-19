@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Reset database{% endblock %}
+
+{% macro reset_form() %}
+<div class="page-header">
+  <div>
+    <h1>Reset database</h1>
+    <p class="subtitle">Rebuilds the database from <code>sql/01</code> to <code>sql/07</code>. Every change made in the app is lost and everything goes back to the sample data.</p>
+  </div>
+</div>
+<div class="panel">
+  <div class="panel-body">
+    <form method="post" action="{{ url_for('admin.reset') }}" class="form" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="password">Admin password <span class="required">*</span></label>
+        <input type="password" id="password" name="password" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="confirm">Type {{ confirm_word }} to confirm <span class="required">*</span></label>
+        <input type="text" id="confirm" name="confirm" autocomplete="off">
+      </div>
+      <p class="muted">The rebuild takes a few seconds. Afterwards you are signed out of this browser.</p>
+      <button type="submit" class="btn btn-danger">Reset the database</button>
+    </form>
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}{{ reset_form() }}{% endblock %}
+{% block public_content %}{{ reset_form() }}{% endblock %}
