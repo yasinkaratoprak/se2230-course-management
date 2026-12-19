@@ -23,7 +23,7 @@ The repository is public, so it can be cloned without an account. To contribute,
 
 Open the [ER diagram](docs/er_diagram.png) and the [use-case diagram](docs/use_case_diagram.png) directly from your clone. Both editable draw.io files are in the same directory.
 
-The [ER assumptions](docs/assumptions.md) document the rules that supplement the diagram, and the [Phase 1 proposal](docs/proposal.pdf) is in `docs/`. The Phase 2 [relational schema](docs/relational_schema.md) explains how the ER diagram maps to `sql/01_schema.sql`, with a [schema diagram](docs/relational_schema.png). The Phase 4 web application is in `app/` (see Setup & How to Run), with page screenshots in [docs/screenshots/phase4/](docs/screenshots/phase4/README.md). The final report will be added as `docs/report.pdf`.
+The [ER assumptions](docs/assumptions.md) document the rules that supplement the diagram, and the [Phase 1 proposal](docs/proposal.pdf) is in `docs/`. The Phase 2 [relational schema](docs/relational_schema.md) explains how the ER diagram maps to `sql/01_schema.sql`, with a [schema diagram](docs/relational_schema.png). The Phase 4 web application is in `app/` (see Setup & How to Run), with page screenshots in [docs/screenshots/phase4/](docs/screenshots/phase4/README.md). The final report is [docs/report.pdf](docs/report.pdf) (12 pages), built from the section files in `docs/report/` with `scripts/build_report.py`.
 
 ## Working With AI Coding Agents
 
@@ -66,7 +66,7 @@ The project context travels with the repository. Agent-specific global plugins a
 | 1. Requirements and ER design | 28 November 2026 | Done |
 | 2. Relational schema and normalization | 5 December 2026 | Done |
 | 3. SQL layer | 12 December 2026 | Done |
-| 4. Application, report and demo | 19 December 2026 | Application done and [live](#live-demo); report and demo to come |
+| 4. Application, report and demo | 19 December 2026 | Application done and [live](#live-demo), [report](docs/report.pdf) done; demo to come |
 
 ### Phase 1: Requirements and ER design
 
@@ -124,7 +124,8 @@ The web application is a small server-rendered Flask app with raw, parameterized
 | Grade discussions (`/discussions`, use case 4): a student opens a question or regrade request on their own grade from My grades, the course's teachers answer, and a teacher resolves it. Students go only through the definer procedures `sp_open_thread` (thread and first message in one transaction), `sp_post_message` (next `message_no`, BR11), `sp_thread_view` and `sp_student_threads`; teachers lose direct INSERT on `message` | [sql/04_objects.sql](sql/04_objects.sql), [sql/05_roles.sql](sql/05_roles.sql), [app/app.py](app/app.py), [app/templates/](app/templates/), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Üzeyir Yasin Karatoprak | Done |
 | Course and assignment creation, enrollment (use case 1): a teacher creates a course through the definer procedure `sp_create_course`, which also adds the teacher's `teaches` row (BR12), publishes an assignment (checked by `ck_assignment_due` and `fk_assignment_teaches`) and enrolls a student; `teacher_role` loses direct INSERT on `course` and `teaches` | [sql/04_objects.sql](sql/04_objects.sql), [sql/05_roles.sql](sql/05_roles.sql), [app/app.py](app/app.py), [app/templates/](app/templates/), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Üzeyir Yasin Karatoprak | Done |
 | Hidden admin reset page `/admin/reset` (off by default): rebuilds `sql/01` → `sql/07` with a separate MySQL user, so the app's role users get no new privileges; admin password and reset user from `.env`, constant-time password check, CSRF token, typed confirmation, sign-out afterwards | [app/admin.py](app/admin.py), [scripts/setup_app.py](scripts/setup_app.py) | Üzeyir Yasin Karatoprak | Done |
-| Final report (≤ 12 pages) and demo | `docs/report.pdf` | Team | Planned |
+| Final report (12 of at most 12 pages), one Markdown file per section in `docs/report/`, built with `python scripts/build_report.py` | [docs/report.pdf](docs/report.pdf) | Team | Done |
+| Demo | — | Team | Planned |
 
 `sp_login` adds one check to `tests/04_objects_test.sql` and four to `tests/05_roles_test.sh`; `sp_student_work` adds two and four; the discussion procedures add sixteen and thirteen; `sp_create_course` adds seven and eight (81 and 61 in total). On a clean MySQL 8.0.46 server, `01` → `05` run without errors and both test files pass all of their checks.
 
@@ -149,7 +150,8 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── relational_algebra.md  # Phase 3 relational algebra for Q1, Q9 and Q12
 │   ├── screenshots/phase3/    # Phase 3 result screenshots (index in its README.md)
 │   ├── screenshots/phase4/    # Phase 4 app pages, SQL injection demo, index EXPLAIN (index in its README.md)
-│   ├── report.pdf        # (planned) Final report
+│   ├── report/           # Report sections, one Markdown file each
+│   ├── report.pdf        # Final report (12 pages), built by scripts/build_report.py
 │   └── AI_USAGE_LOG.md   # Log of AI tool usage
 ├── sql/                  # Database scripts, run in numeric order
 │   ├── 01_schema.sql     # Database, tables and constraints
@@ -171,6 +173,7 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── templates/        # Jinja templates; every page extends base.html
 │   └── static/style.css  # Shared stylesheet (classes listed on /style-guide)
 ├── scripts/              # One-step setup (see Setup & How to Run)
+│   ├── build_report.py   # Builds docs/report.pdf from docs/report/ (pip install markdown)
 │   ├── setup_app.py      # Shared steps: rebuild database, .env, .venv, start app
 │   ├── setup_linux.sh    # Ubuntu and Debian
 │   ├── setup_macos.sh    # macOS (Homebrew)
