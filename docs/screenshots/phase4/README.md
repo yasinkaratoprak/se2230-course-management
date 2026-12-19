@@ -28,6 +28,8 @@ Captured on 17 December 2026 in headless Microsoft Edge at 1366 px width, with t
 | [09_courses_teacher.png](09_courses_teacher.png) | `/courses` as teacher Ayşe Demir (`teacher_user`): the courses from `teaches` with the student count and `fn_course_average` |
 | [10_course_detail_teacher.png](10_course_detail_teacher.png) | `/courses/1` as the same teacher: every assignment from `v_class_grades` (submitted / enrolled, average, grading status) linked to its grades page, and the student list from `enrollment` and `v_public_user`. The list shows the student number because `v_public_user` hides e-mail addresses. The Polls panel is filled by the poll pages. |
 
+`06`, `08`, `28` and `30` were recaptured on 19 December 2026 after forms stopped repeating their error as a flash message: a form that is shown again with an error now shows it once, under the field it is about.
+
 A course the user neither teaches nor takes answers 404, and a teacher who opens a submission URL gets 403 (`@student_required`).
 
 ## Index bonus (`sql/07_index.sql`)
