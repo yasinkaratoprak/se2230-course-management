@@ -22,3 +22,6 @@ node_modules/
 
 # Output of the start scripts (scripts/setup_app.py)
 setup.log
+
+# Report preview written by scripts/build_report.py --html
+docs/report/report.html
