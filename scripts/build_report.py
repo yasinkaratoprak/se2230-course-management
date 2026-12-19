@@ -24,19 +24,19 @@ SECTIONS = ROOT / "docs" / "report"
 OUT_PDF = ROOT / "docs" / "report.pdf"
 
 CSS = """
-@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
-body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 9.6pt;
-       line-height: 1.38; color: #1f2328; }
+@page { size: A4; margin: 14mm 14mm 14mm 14mm; }
+body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt;
+       line-height: 1.32; color: #1f2328; }
 h1 { font-size: 17pt; margin: 0 0 4pt; }
-h2 { font-size: 13pt; margin: 14pt 0 5pt; padding-bottom: 2pt; border-bottom: 1px solid #d0d7de;
+h2 { font-size: 13pt; margin: 11pt 0 4pt; padding-bottom: 2pt; border-bottom: 1px solid #d0d7de;
      break-after: avoid; }
-h3 { font-size: 10.5pt; margin: 10pt 0 4pt; break-after: avoid; }
-p, ul, ol { margin: 0 0 6pt; }
+h3 { font-size: 10.5pt; margin: 8pt 0 3pt; break-after: avoid; }
+p, ul, ol { margin: 0 0 5pt; }
 li { margin: 0 0 2pt; }
 table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 8.6pt;
         break-inside: auto; }
 tr { break-inside: avoid; }
-th, td { border: 1px solid #d0d7de; padding: 2.5pt 5pt; text-align: left; vertical-align: top; }
+th, td { border: 1px solid #d0d7de; padding: 2pt 4pt; text-align: left; vertical-align: top; }
 th { background: #f3f5f7; }
 code { font-family: Consolas, "SF Mono", Menlo, monospace; font-size: 8.4pt;
        background: #f3f5f7; padding: 0 2pt; border-radius: 2pt; }
