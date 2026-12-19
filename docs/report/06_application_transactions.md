@@ -29,9 +29,7 @@ Because `get_db()` opens connections with `autocommit=False`, `POST /courses/<id
 
 1. Execute `INSERT INTO poll (course_id, created_by, question, closes_at) VALUES (%s, %s, %s, %s)` and retrieve `poll_id = cur.lastrowid`.
 2. For each non-empty option entered in the Polls panel, execute `INSERT INTO poll_option (poll_id, option_no, option_text) VALUES (%s, %s, %s)`.
-3. Enforce **BR10**: if fewer than two non-empty options were provided (`len(clean_options) < 2`), call `conn.rollback()` so both the `poll` row and any inserted `poll_option` row are discarded, and show the BR10 error on the form. Any database constraint failure (`ck_poll_question`, `ck_poll_closes`, `uq_poll_option_text`) also triggers `conn.rollback()`.
-4. Otherwise call `conn.commit()`, persisting the poll and all options atomically and displaying the new `Open` poll from `v_poll_results`.
+3. Enforce **BR10**: if fewer than two non-empty options were provided (`len(clean_options) < 2`), call `conn.rollback()` so both the `poll` row and any inserted `poll_option` row are discarded, and show the BR10 error on the form (`docs/screenshots/phase4/16_poll_rollback_br10.png`). Any constraint failure (`ck_poll_question`, `ck_poll_closes`, `uq_poll_option_text`) also triggers `conn.rollback()`.
+4. Otherwise call `conn.commit()`, persisting the poll and all options atomically and displaying the new `Open` poll from `v_poll_results` (`17_poll_created_commit.png`), after which enrolled students can vote once (`20_student_vote_success.png`).
 
-![Poll creation rolled back on BR10 (< 2 options)](../screenshots/phase4/16_poll_rollback_br10.png){: .small }
-
-![Poll creation committed with 3 options and shown via v_poll_results](../screenshots/phase4/17_poll_created_commit.png){: .small }
+![Student vote recorded on an open poll via v_poll_results](../screenshots/phase4/20_student_vote_success.png){: .small }
