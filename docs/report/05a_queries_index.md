@@ -2,7 +2,7 @@
 
 ### 5.1 Queries
 
-`sql/03_queries.sql` holds 15 numbered queries, each with a one-line question. Queries about deadlines use the reference date `@ref_date = '2026-12-03 12:00:00'`, so their output does not change with the day they are run. Every result was captured from a clean server after `01` → `02` (`docs/screenshots/phase3/q01`–`q15`). Relational algebra for Q1, Q9 and Q12 is in `docs/relational_algebra.md`.
+`sql/03_queries.sql` holds 15 numbered queries, each with a one-line question. Queries about deadlines use the reference date `@ref_date = '2026-12-03 12:00:00'`, so their output does not change with the day they are run. Every result was captured from a clean server after `01` → `02` (`docs/screenshots/phase3/q01`–`q15`; left out here for space). Relational algebra for Q1, Q9 and Q12 is in `docs/relational_algebra.md`.
 
 | # | Type | Question |
 |---|---|---|
@@ -22,8 +22,6 @@
 | Q14 | CTE | Which students in SE 2230 are above the class average, measured as the percentage of points earned? |
 | Q15 | Free (UC3) | How many submissions are still waiting for a grade, per publishing teacher? |
 
-![Q14: students above the class average (CTE)](../screenshots/phase3/q14_cte_above_class_average.png)
-
 ### 5.2 Index bonus
 
 `submission` is the table with more than 200 rows (288). The query "which submissions came in after a given moment" filters on `submitted_at`, but both keys of the table start with `assignment_id`, so neither helps. `sql/07_index.sql` prints the plan before and after `CREATE INDEX idx_submission_submitted_at ON submission (submitted_at)`:
@@ -35,6 +33,6 @@
 
 Both runs return the same two rows. The script drops the index first if it exists, so it can be run again.
 
-![EXPLAIN before the index](../screenshots/phase4/11_index_explain_before.png)
+![EXPLAIN before the index](../screenshots/phase4/11_index_explain_before.png){: .small }
 
-![EXPLAIN after the index](../screenshots/phase4/12_index_explain_after.png)
+![EXPLAIN after the index](../screenshots/phase4/12_index_explain_after.png){: .small }
