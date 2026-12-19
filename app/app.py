@@ -401,8 +401,8 @@ def submit_assignment(assignment_id):
         except pymysql.MySQLError as err:
             conn.rollback()
             error = db.db_error_message(err)
-            flash(error, "error")
             if not assignment["is_enrolled"]:
+                flash(error, "error")
                 return redirect(url_for("courses"))
 
     return render_template("submit.html", assignment=assignment,
@@ -545,6 +545,10 @@ def _render_thread(thread_id, body="", error=None):
         return redirect(url_for("discussions"))
     if thread is None:
         abort(404)
+    if error and thread["status"] != "open":
+        # A resolved thread has no reply form to show the error under (BR13).
+        flash(error, "error")
+        error = None
     return render_template("thread.html", thread=thread, messages=messages,
                            body=body, error=error, thread_types=THREAD_TYPES)
 
@@ -570,7 +574,6 @@ def post_message(thread_id):
     except pymysql.MySQLError as err:
         conn.rollback()
         error = db.db_error_message(err)
-        flash(error, "error")
         return _render_thread(thread_id, body=body, error=error)
     flash("Message sent.", "success")
     return redirect(url_for("thread_detail", thread_id=thread_id) + "#latest")
@@ -656,7 +659,6 @@ def open_thread(grade_id):
             error = db.db_error_message(err)
             if "ck_thread_subject" in error:
                 error = "The subject must not be empty."
-            flash(error, "error")
     return render_template("new_thread.html", work=work, form=form, error=error,
                            thread_types=THREAD_TYPES)
 
@@ -1088,7 +1090,6 @@ def create_course():
         except pymysql.MySQLError as err:
             conn.rollback()
             error = _friendly_db_error(err)
-            flash(error, "error")
     return render_template("course_new.html", form=form, semesters=semesters, error=error)
 
 
@@ -1150,7 +1151,6 @@ def create_assignment(course_id):
             except pymysql.MySQLError as err:
                 conn.rollback()
                 error = _friendly_db_error(err)
-        flash(error, "error")
     return render_template("assignment_new.html", course=course, form=form, error=error)
 
 
