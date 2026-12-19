@@ -11,7 +11,10 @@ Every member committed their own work from their own Git account through feature
 
 ### Üzeyir Yasin Karatoprak (23070001083)
 
-<!-- Yasin: please fill in. -->
+- **Phase 1:** the repository setup (README, `AGENTS.md`, AI usage log), the ER diagram in Chen notation, the use-case diagram and the ER assumptions (`docs/assumptions.md`).
+- **Phase 2:** the relational schema `sql/01_schema.sql` (14 tables with all key, NOT NULL, UNIQUE and CHECK constraints), its diagram, and `docs/relational_schema.md`: ER-to-table mapping, business rules BR1–BR14 and the BCNF assessment of every table.
+- **Phase 3:** the four views, `sp_submit_assignment`, `fn_course_average` and the nine triggers in `sql/04_objects.sql`, the self-cleaning tests `sql/tests/04_objects_test.sql` and `sql/tests/05_roles_test.sh`, and the first object and role screenshots.
+- **Phase 4:** the Flask skeleton (role-based `get_db()`, login through `sp_login`, access decorators), the shared layout and stylesheet, the SQL injection demo, grade privacy through `sp_student_work`, the My grades page, grade discussions, course and assignment creation with enrollment (`sp_create_course`), the open demo poll, the setup scripts, `reset.bat` and the live demo.
 
 ### Nisan Coşkun (23070001045)
 
