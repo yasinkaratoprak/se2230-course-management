@@ -13,8 +13,10 @@ Captured on a clean MySQL 8.0.46 server after `01` → `02` → `04`, on 10 Dece
 | [07_trg_grade_business_rule.png](07_trg_grade_business_rule.png) | `trg_grade_before_update`, `trg_grade_before_insert` | Business-rule trigger: BR5 score > max_points rejected on update and insert, BR6, valid insert |
 | [08_trg_grade_audit.png](08_trg_grade_audit.png) | `trg_grade_audit` | Two grade changes and the rows written to `grade_audit` |
 | [09_other_rule_triggers.png](09_other_rule_triggers.png) | other triggers | BR2, BR4, BR7, BR8, BR13 and BR9 errors |
-| [10_objects_overview.png](10_objects_overview.png) | all | Views, routines and triggers in the database |
-| [11_tests_summary.png](11_tests_summary.png) | tests | `sql/tests/04_objects_test.sql`: 55 of 55 checks pass |
+| [10_objects_overview.png](10_objects_overview.png) | all | Views, routines (with their `SQL SECURITY`) and triggers in the database after `01` → `07`: 4 views, 1 function, 8 procedures, 9 triggers |
+| [11_tests_summary.png](11_tests_summary.png) | tests | `sql/tests/04_objects_test.sql`: 81 of 81 checks pass |
+
+`10` and `11` were recaptured on 19 December 2026 on a clean MySQL 8.0.46 server after `01` → `07`, so they include the objects added in Phase 4.
 
 ## Roles (`sql/05_roles.sql`)
 
@@ -22,10 +24,12 @@ Captured on a clean MySQL 8.0.46 server after `01` → `05`, on 11 December 2026
 
 | Image | Object | What it shows |
 |-------|--------|---------------|
-| [12_roles_grants.png](12_roles_grants.png) | `student_role`, `teacher_role` | `SHOW GRANTS` of both users with their role |
+| [12_roles_grants.png](12_roles_grants.png) | `student_role`, `teacher_role` | `SHOW GRANTS` of both users with their role. `student_role` has no SELECT on `submission`, `grade`, `discussion_thread` or `message`; students reach their own rows through the definer procedures |
 | [13_roles_student_login.png](13_roles_student_login.png) | `student_user` | Reads `v_public_user`, submits through the procedure and votes; `app_user`, direct submission writes, vote changes (BR14), grade writes and `v_class_grades` are denied |
 | [14_roles_teacher_login.png](14_roles_teacher_login.png) | `teacher_user` | Reads `v_class_grades`, grades and regrades (logged in `grade_audit` as `teacher_user`); `app_user`, grade deletion, voting, the student procedure and DDL are denied |
-| [15_roles_test_summary.png](15_roles_test_summary.png) | tests | `sql/tests/05_roles_test.sh`: 32 of 32 checks pass |
+| [15_roles_test_summary.png](15_roles_test_summary.png) | tests | `sql/tests/05_roles_test.sh`: 61 of 61 checks pass |
+
+`12` and `15` were recaptured on 19 December 2026 after `01` → `07`, after `student_role` lost its SELECT on other students' grades and submissions.
 
 ## Queries (`sql/03_queries.sql`)
 

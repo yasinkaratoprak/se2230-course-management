@@ -68,7 +68,7 @@ A CHECK constraint can only read the row being written, and MySQL does not suppo
 
 | # | Rule | Why a constraint is not enough | Enforced by |
 |---|---|---|---|
-| BR1 | Every user is a student or a teacher (total specialization) | Needs a row in another table for every `app_user` row | Application transaction that inserts `app_user` and the subtype row (Phase 4) |
+| BR1 | Every user is a student or a teacher (total specialization) | Needs a row in another table for every `app_user` row | Sample data and its check query in `sql/02_data.sql` (0 violations); the application has no user sign-up |
 | BR2 | Only a student enrolled in the assignment's course can submit | Needs `assignment.course_id` and `enrollment` | `trg_submission_before_insert` |
 | BR3 | A submission is created or updated only between `published_at` and `due_date` | Needs `assignment` dates | `trg_submission_before_insert`, `trg_submission_before_update` |
 | BR4 | A graded submission cannot be edited | Needs `grade` | `trg_submission_before_update` |

@@ -28,6 +28,8 @@ Captured on 17 December 2026 in headless Microsoft Edge at 1366 px width, with t
 | [09_courses_teacher.png](09_courses_teacher.png) | `/courses` as teacher Ayşe Demir (`teacher_user`): the courses from `teaches` with the student count and `fn_course_average` |
 | [10_course_detail_teacher.png](10_course_detail_teacher.png) | `/courses/1` as the same teacher: every assignment from `v_class_grades` (submitted / enrolled, average, grading status) linked to its grades page, and the student list from `enrollment` and `v_public_user`. The list shows the student number because `v_public_user` hides e-mail addresses. The Polls panel is filled by the poll pages. |
 
+`06`, `08`, `28` and `30` were recaptured on 19 December 2026 after forms stopped repeating their error as a flash message: a form that is shown again with an error now shows it once, under the field it is about.
+
 A course the user neither teaches nor takes answers 404, and a teacher who opens a submission URL gets 403 (`@student_required`).
 
 ## Index bonus (`sql/07_index.sql`)
@@ -69,6 +71,6 @@ Rendered from the pages the Flask app in `app/` returns (HTML and `app/static/st
 | [27_student_resolved_br13.png](27_student_resolved_br13.png) | After the teacher resolved the thread, the student tries to write again: `trg_message_before_insert` raises `BR13`, the app rolls back and shows the error; the reply form is gone |
 | [28_teacher_new_course.png](28_teacher_new_course.png) | `/courses/new` as teacher Ayşe Demir: she tries to open SE 2230 again in 2026-2027 Fall; `sp_create_course` hits `uq_course_offering`, rolls back and the app shows the error next to the field |
 | [29_teacher_course_created.png](29_teacher_course_created.png) | After creating SE 4410 Advanced Database Topics for 2026-2027 Spring: `sp_create_course` inserted the course and her `teaches` row in one transaction (BR12), so she lands on its course page as its teacher |
-| [30_teacher_assignment_due_rejected.png](30_teacher_assignment_due_rejected.png) | `/courses/<id>/assignments/new` with a due date in the past: `trg_assignment_before_insert` raises `BR7` and the form keeps what she typed |
+| [30_teacher_assignment_due_rejected.png](30_teacher_assignment_due_rejected.png) | `/courses/<id>/assignments/new` with a due date in the past: the `ck_assignment_due` CHECK constraint rejects it and the form keeps what she typed |
 | [31_teacher_assignment_published.png](31_teacher_assignment_published.png) | The same assignment with a due date of 20 Jan 2027: it is published with `published_by` from the session and appears as `Open` on the course page |
 | [32_teacher_student_enrolled.png](32_teacher_student_enrolled.png) | The teacher enrolls Ahmet Yılmaz from the “Enroll a student” list, which shows only students who are not in the course yet; the student list and the submitted count update |
