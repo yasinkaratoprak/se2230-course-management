@@ -1,6 +1,6 @@
 # SE 2230 Database Systems — Course Management System
 
-Project 9.3 · 2026–2027 Fall, Section 1 · Üzeyir Yasin Karatoprak, Nisan Coşkun, Yavuzalp Yavan (24070001009)
+Project 9.3 · 2026–2027 Fall, Section 1 · Üzeyir Yasin Karatoprak (23070001083), Nisan Coşkun (23070001045), Yavuzalp Yavan (24070001009)
 
 Repository: `se2230-course-management` (setup from a clean MySQL 8 server: run `sql/01` → `sql/07` in order, then the Flask app in `app/`; see `README.md`).
 
