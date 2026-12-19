@@ -1088,7 +1088,6 @@ def create_course():
         except pymysql.MySQLError as err:
             conn.rollback()
             error = _friendly_db_error(err)
-            flash(error, "error")
     return render_template("course_new.html", form=form, semesters=semesters, error=error)
 
 
@@ -1150,7 +1149,6 @@ def create_assignment(course_id):
             except pymysql.MySQLError as err:
                 conn.rollback()
                 error = _friendly_db_error(err)
-        flash(error, "error")
     return render_template("assignment_new.html", course=course, form=form, error=error)
 
 
