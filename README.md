@@ -123,6 +123,7 @@ The web application is a small server-rendered Flask app with raw, parameterized
 | Student grades page (`/my-grades`, use case 6): the student's own submissions, scores and feedback per course through `sp_student_work`, with a link from each course page | [app/app.py](app/app.py), [app/templates/my_grades.html](app/templates/my_grades.html), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Üzeyir Yasin Karatoprak | Done |
 | Grade discussions (`/discussions`, use case 4): a student opens a question or regrade request on their own grade from My grades, the course's teachers answer, and a teacher resolves it. Students go only through the definer procedures `sp_open_thread` (thread and first message in one transaction), `sp_post_message` (next `message_no`, BR11), `sp_thread_view` and `sp_student_threads`; teachers lose direct INSERT on `message` | [sql/04_objects.sql](sql/04_objects.sql), [sql/05_roles.sql](sql/05_roles.sql), [app/app.py](app/app.py), [app/templates/](app/templates/), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Üzeyir Yasin Karatoprak | Done |
 | Course and assignment creation, enrollment (use case 1): a teacher creates a course through the definer procedure `sp_create_course`, which also adds the teacher's `teaches` row (BR12), publishes an assignment (BR7 trigger) and enrolls a student; `teacher_role` loses direct INSERT on `course` and `teaches` | [sql/04_objects.sql](sql/04_objects.sql), [sql/05_roles.sql](sql/05_roles.sql), [app/app.py](app/app.py), [app/templates/](app/templates/), [docs/screenshots/phase4/](docs/screenshots/phase4/README.md) | Üzeyir Yasin Karatoprak | Done |
+| Hidden admin reset page `/admin/reset` (off by default): rebuilds `sql/01` → `sql/07` with a separate MySQL user, so the app's role users get no new privileges; admin password and reset user from `.env`, constant-time password check, CSRF token, typed confirmation, sign-out afterwards | [app/admin.py](app/admin.py), [scripts/setup_app.py](scripts/setup_app.py) | Üzeyir Yasin Karatoprak | Done |
 | Final report (≤ 12 pages) and demo | `docs/report.pdf` | Team | Planned |
 
 `sp_login` adds one check to `tests/04_objects_test.sql` and four to `tests/05_roles_test.sh`; `sp_student_work` adds two and four; the discussion procedures add sixteen and thirteen; `sp_create_course` adds seven and eight (81 and 61 in total). On a clean MySQL 8.0.46 server, `01` → `05` run without errors and both test files pass all of their checks.
@@ -165,6 +166,7 @@ AI assistance in every phase is recorded with its reviewer in [docs/AI_USAGE_LOG
 │   ├── app.py            # App factory settings, navigation, routes, error pages
 │   ├── db.py             # get_db(): connection as student_user or teacher_user
 │   ├── auth.py           # Login through sp_login, logout, role decorators
+│   ├── admin.py          # Hidden /admin/reset page (off unless set in .env)
 │   ├── requirements.txt  # Python dependencies
 │   ├── templates/        # Jinja templates; every page extends base.html
 │   └── static/style.css  # Shared stylesheet (classes listed on /style-guide)
@@ -289,6 +291,38 @@ A teacher's pages use `teacher_user` and a student's pages use `student_user`, s
 - Use the classes from `style.css` instead of new CSS. Sign in and open `/style-guide` to see every component (tables, badges, buttons, forms, flash messages, empty state) next to the HTML that produces it.
 
 `.env` is listed in `.gitignore`, so never commit real credentials.
+
+### Admin reset page (optional)
+
+The app has a hidden page, `/admin/reset`, that rebuilds the database from `sql/01` → `sql/07` in the browser. It runs the same rebuild as `./start.sh --rebuild-only` and is meant for a shared server before a demo. It is off by default: while any of its three settings in `.env` is empty, the address answers 404 like any unknown page, and it is not in the menu.
+
+The page never uses `student_user` or `teacher_user`, so their least-privilege grants from `05_roles.sql` stay as they are. It signs in with a separate MySQL user that only this page reads. To turn it on:
+
+1. As root, create the reset user, and let accounts without SUPER create stored functions while binary logging is on (MySQL 8 has it on by default and otherwise refuses `fn_course_average`):
+
+   ```sql
+   CREATE USER 'se2230_reset'@'localhost' IDENTIFIED BY '<reset user password>';
+   GRANT ALL PRIVILEGES ON se2230_course_management.* TO 'se2230_reset'@'localhost' WITH GRANT OPTION;
+   GRANT ALL PRIVILEGES ON se2230_normalization.* TO 'se2230_reset'@'localhost';
+   GRANT CREATE USER, ROLE_ADMIN ON *.* TO 'se2230_reset'@'localhost';
+   SET PERSIST log_bin_trust_function_creators = ON;
+   ```
+
+   `CREATE USER` and `ROLE_ADMIN` are needed because `05_roles.sql` drops and recreates the two roles and users. The reset user gets no SELECT on `mysql.user`, so the page leaves out the two `SHOW GRANTS` lines at the end of `05_roles.sql`, which only print the grants.
+
+2. Add the three settings to `.env` and restart the app:
+
+   ```
+   ADMIN_RESET_PASSWORD=<at least 12 characters>
+   RESET_DB_USER=se2230_reset
+   RESET_DB_PASSWORD=<reset user password>
+   ```
+
+   A good admin password comes from `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`. A shorter one keeps the page off. The page calls the `mysql` client, so it has to be installed on the server; set `RESET_MYSQL_BIN` in `.env` if it is not on the `PATH`.
+
+3. Open `/admin/reset`, enter the admin password and type `RESET`. After the rebuild, `student_user` and `teacher_user` get the passwords from `.env` again, and the browser that ran the reset is signed out. The MySQL output is in `setup.log` in the repository folder.
+
+The procedures, function, views and triggers that the page creates have `se2230_reset` as their definer, so do not drop that user while the database it built is in use; rebuild with the start script first.
 
 ## Demo Accounts
 

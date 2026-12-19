@@ -75,9 +75,11 @@ class Admin:
         self.base = base
         self.cleanup = cleanup
 
-    def run(self, sql=None, path=None, extra=(), check=True, label=None):
+    def run(self, sql=None, path=None, extra=(), check=True, label=None, data=None):
         cmd = self.base + ["--default-character-set=utf8mb4"] + list(extra)
-        if path is not None:
+        if data is not None:
+            proc = subprocess.run(cmd, input=data, capture_output=True)
+        elif path is not None:
             with open(path, "rb") as fh:
                 proc = subprocess.run(cmd, stdin=fh, capture_output=True)
         else:
@@ -122,21 +124,41 @@ def connect_admin(args):
     for attempt in range(3):
         if password is None:
             password = getpass.getpass("MySQL root password (it is not saved): ")
-        fd, opt_path = tempfile.mkstemp(prefix="se2230-", suffix=".cnf")
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            escaped = password.replace("\\", "\\\\").replace('"', '\\"')
-            fh.write('[client]\nuser=root\npassword="{}"\n'.format(escaped))
-        if not WINDOWS:
-            os.chmod(opt_path, 0o600)
-        base = [mysql, "--defaults-extra-file=" + opt_path, "-h", "localhost"]
-        proc = subprocess.run(base + ["-N", "-B", "-e", "SELECT 1"],
-                              stdin=subprocess.DEVNULL, capture_output=True)
-        if proc.returncode == 0:
-            return Admin(base, cleanup=lambda p=opt_path: os.remove(p))
-        os.remove(opt_path)
-        print(proc.stderr.decode("utf-8", "replace").strip(), file=sys.stderr)
+        admin, error = admin_with_password(mysql, "root", password)
+        if admin is not None:
+            return admin
+        print(error, file=sys.stderr)
         password = None
     fail("Could not sign in to MySQL as root after three tries.")
+
+
+def admin_with_password(mysql, user, password, host="localhost", port=None):
+    """Signs in as `user` through a temporary option file (0600, deleted on
+    close), so the password never appears on a command line.
+
+    Returns (Admin, None) on success and (None, the client's error) if the
+    sign-in fails. Also used by the admin reset page in app/admin.py.
+    """
+    fd, opt_path = tempfile.mkstemp(prefix="se2230-", suffix=".cnf")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        def quote(value):
+            return value.replace("\\", "\\\\").replace('"', '\\"')
+        fh.write('[client]\nuser="{}"\npassword="{}"\n'.format(quote(user), quote(password)))
+    if not WINDOWS:
+        os.chmod(opt_path, 0o600)
+    base = [mysql, "--defaults-extra-file=" + opt_path, "-h", host]
+    if port:
+        base += ["-P", str(port)]
+    try:
+        proc = subprocess.run(base + ["-N", "-B", "-e", "SELECT 1"],
+                              stdin=subprocess.DEVNULL, capture_output=True)
+    except FileNotFoundError:
+        os.remove(opt_path)
+        return None, "The MySQL client '{}' was not found.".format(mysql)
+    if proc.returncode == 0:
+        return Admin(base, cleanup=lambda p=opt_path: os.remove(p)), None
+    os.remove(opt_path)
+    return None, proc.stderr.decode("utf-8", "replace").strip()
 
 
 def check_server(admin):
@@ -196,10 +218,24 @@ def sql_string(value):
     return "'" + value.replace("\\", "\\\\").replace("'", "''") + "'"
 
 
-def rebuild_database(admin, env_values):
+def rebuild_database(admin, env_values, skip_show_grants=False):
+    """Runs sql/01 to sql/07 and sets the role users' .env passwords.
+
+    skip_show_grants leaves out the two SHOW GRANTS lines at the end of
+    05_roles.sql. They only print the roles' grants, and showing another
+    account's grants needs SELECT on mysql.user (every password hash), which
+    the reset user of the admin page does not get.
+    """
     for name in SQL_FILES:
         step("Running sql/" + name)
-        admin.run(path=ROOT / "sql" / name, extra=["--table"])
+        path = ROOT / "sql" / name
+        if skip_show_grants and name == "05_roles.sql":
+            lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+            kept = [l for l in lines if not re.match(r"\s*SHOW\s+GRANTS\b", l, re.I)]
+            admin.run(data="".join(kept).encode("utf-8"), extra=["--table"],
+                      label=str(path) + " (without SHOW GRANTS)")
+        else:
+            admin.run(path=path, extra=["--table"])
 
     statements = []
     for role_user, key in (("student_user", "STUDENT_DB_PASSWORD"),
