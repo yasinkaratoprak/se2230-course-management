@@ -15,4 +15,7 @@ Every member committed their own work from their own Git account through feature
 
 ### Nisan Coşkun (23070001045)
 
-<!-- Nisan: please fill in. -->
+- **Phase 1:** the two-page project proposal (`docs/proposal.pdf`).
+- **Phase 2:** the normalization case study (`sql/06_normalization_case_study.sql`, `docs/normalization.md`): 24-row flat table in `se2230_normalization`, canonical cover of functional dependencies, candidate key by attribute closure, BCNF decomposition, lossless-join proof (binary decomposition and Chase tableau), `INSERT ... SELECT DISTINCT` population and `NOT EXISTS` join-back verification.
+- **Phase 3:** the least-privilege roles and grants (`sql/05_roles.sql`: `student_role` and `teacher_role` protecting `app_user` and enforcing BR14) and the relational-algebra translations for Q1, Q9 and Q12 (`docs/relational_algebra.md`).
+- **Phase 4:** teacher grading (`/assignments/<id>/grades` `INSERT`/`UPDATE`, BR5/BR6 rollback, `grade_audit` table), the multi-step poll creation transaction (`COMMIT`/`ROLLBACK` for BR10) with `v_poll_results`, student voting (`vote` `INSERT`, BR9 handling), course unenrollment (`DELETE FROM enrollment`), screenshots `13`–`21`, `BR1`/`BR7` documentation fixes, and report sections 4, 5.3–5.4, 6 and her entries in 7–8.
