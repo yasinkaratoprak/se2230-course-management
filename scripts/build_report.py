@@ -70,7 +70,9 @@ def main():
     files = sorted(SECTIONS.glob("*.md"))
     if not files:
         sys.exit(f"No section files in {SECTIONS}")
-    parts = [f.read_text(encoding="utf-8") for f in files]
+    # utf-8-sig drops the byte-order mark some editors write, which would
+    # otherwise hide the first heading of that file.
+    parts = [f.read_text(encoding="utf-8-sig") for f in files]
     body = markdown.markdown("\n\n".join(parts), extensions=["tables", "sane_lists", "attr_list"])
     base = SECTIONS.as_uri() + "/"
     html = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
