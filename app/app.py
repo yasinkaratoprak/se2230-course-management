@@ -22,6 +22,7 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 import db  # noqa: E402  (needs the environment loaded above)
 from auth import (bp as auth_bp, login_required, student_required,  # noqa: E402
                   teacher_required)
+from admin import bp as admin_bp  # noqa: E402
 
 app = Flask(__name__)
 
@@ -39,6 +40,7 @@ app.config.update(
 
 db.init_app(app)
 app.register_blueprint(auth_bp)
+app.register_blueprint(admin_bp)  # /admin/reset, off unless set in .env
 
 # Left sidebar. Add an entry when you add a page:
 #   label  text in the menu
