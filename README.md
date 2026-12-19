@@ -8,7 +8,7 @@ The instructor has approved the project and the six core use cases below.
 
 ## Live Demo
 
-The web application runs at **https://se2230.yasinkaratoprak.com**. Sign in with any of the [demo accounts](#demo-accounts). The live database is reset to the sample data every night at 00:00 (Turkey time, UTC+3), so anything added during the day is removed.
+The web application runs at **https://se2230.yasinkaratoprak.com**. Sign in with any of the [demo accounts](#demo-accounts). The live database is reset to the sample data every day at 10:00 (Turkey time, UTC+3), so anything added since the previous reset is removed.
 
 ## Getting Started After Cloning
 
